@@ -53,6 +53,8 @@ SLIDER_KEYS = ["crew", "days", "species", "light_tier", "design_pfd", "rod_gap_m
                "lit_area_factor", "internal_light_frac", "light_delivery", "internal_delivery",
                "internal_fouling", "i_max", "led_ppe",
                "o2_target", "char_dose_g_L", "char_effect", "extra_waste_kg_cmd", "water_reserve_L",
+               "nutrient_limits_algae", "metal_limits_meth", "sulfate_reduction", "ki_h2s_mg_L",
+               "ad_ph", "algae_p_frac",
                "pbr_shape", "tube_d_m", "tube_h_m", "rods_per_tube", "rod_d_m", "tube_gap_m",
                "tube_light_coverage", "feed_buffer_L", "peq_kg_per_kw", "ceq_kg_per_kw",
                "tp_kg_cmd", "wipe_kg_cmd", "pha_kg_cmd", "kh_cellulose_d", "kh_pha_d", "b0_cellulose", "b0_pha",
@@ -100,6 +102,7 @@ def apply_preset():
         st.session_state[k] = v
     st.session_state["layout"] = layout_name(st.session_state["lit_area_factor"],
                                              st.session_state["internal_light_frac"])
+    st.session_state["_alg_p_pct"] = round(st.session_state["algae_p_frac"] * 100, 2)
     st.session_state["_tube_in"] = round(st.session_state["tube_d_m"] / 0.0254 * 2) / 2
     st.session_state["_rod_cm"] = round(st.session_state["rod_d_m"] * 100 * 2) / 2
     st.session_state["_gap_cm"] = round(st.session_state["rod_gap_m"] * 100 * 2) / 2
@@ -302,7 +305,23 @@ with st.sidebar:
         st.slider("Ammonia 50 % inhibition (g N/L)", 1.0, 8.0, key="ki_tan", step=0.1)
         st.slider("Max dissolved N in culture (g/L)", 0.1, 1.0, key="pbr_n_max", step=0.05)
 
+    with st.expander("Chemistry (Na, K, P, S, metals)"):
+        st.caption("These elements are always tracked. The switches decide whether they are allowed "
+                   "to hold the system back. Both are off by default because the design was optimised "
+                   "assuming nitrogen was the only limit.")
+        st.checkbox("Let P, K, S, Fe and Mo limit algae growth", key="nutrient_limits_algae")
+        st.checkbox("Let trace metals limit methane production", key="metal_limits_meth")
+        st.checkbox("Sulfate reducers compete for volatile acids", key="sulfate_reduction")
+        st.slider("Free H₂S 50 % inhibition (mg/L)", 50.0, 1000.0, key="ki_h2s_mg_L", step=25.0,
+                  help="Unadapted cultures inhibit from about 100 mg/L; adapted ones tolerate over 1000.")
+        st.slider("Digester pH", 6.5, 8.0, key="ad_ph", step=0.05,
+                  help="Sets how much of the sulfide is free H₂S and how much ammonium is free NH₃. "
+                       "The model does not compute pH from an alkalinity balance yet.")
+        st.slider("Algae phosphorus content (% of dry mass)", 0.3, 1.5, key="_alg_p_pct", step=0.05,
+                  help="Published dried Chlorella runs 0.06-1.3 %.")
 
+
+st.session_state["algae_p_frac"] = st.session_state.get("_alg_p_pct", 0.88) / 100
 p = Params(**{k: st.session_state[k] for k in SLIDER_KEYS})
 
 
@@ -562,8 +581,9 @@ st.markdown(
 # ---------------------------------------------------------------------------
 # Tabs
 # ---------------------------------------------------------------------------
-t1, t2, t3, t4, t8, t7, t5, t6 = st.tabs(["Tanks", "Gases", "Algae", "Water & nutrients", "Consumables",
-                                          "Biochar", "Power & cooling", "Data"])
+t1, t2, t3, t4, t9, t8, t7, t5, t6 = st.tabs(["Tanks", "Gases", "Algae", "Water & nutrients",
+                                              "Chemistry", "Consumables", "Biochar",
+                                              "Power & cooling", "Data"])
 
 with t1:
     unit = st.radio("Show tank levels as", ["Litres", "% full"], horizontal=True, key="tank_units",
@@ -695,6 +715,58 @@ with t8:
                "rises from about 5 (feces + algae) to about 10 with these items; reaching the 20-30 optimum would "
                "take about 10 kg/day of cellulose, so ammonia stripping still does most of the ammonia control. "
                "Algae break down faster as C/N rises (co-digestion effect slider).")
+
+with t9:
+    st.markdown("**What each element is doing**")
+    st.caption("Nitrogen was the only nutrient the model used to follow. These are the others: the ones "
+               "that can build up somewhere, or run out and stop something working.")
+    a, b, c_ = st.columns(3)
+    a.metric("Fertilizer N-P-K", r["fert_NPK"], help="grams per day of each element in the exported liquid")
+    b.metric("H₂S in the biogas", f"{r['h2s_biogas_ppm']:,.0f} ppm",
+             help="A solid-oxide fuel cell needs single-digit ppm, so this biogas would need scrubbing. "
+                  "Published biogas runs 100-10,000 ppm depending on how much sulfur is in the feed.")
+    c_.metric("Sodium in the culture", f"{r['pbr_Na_mg_L']:,.0f} mg/L",
+              help="Sodium is the only element with no biological sink: the crew excrete it and nothing "
+                   "wants it, so it concentrates until the brine processor purges it.")
+
+    st.markdown("**Concentrations**")
+    conc = pd.DataFrame([
+        ("Phosphate (as P)", r["pbr_P_mg_L"], r["rec_P_mg_L"], "mg/L"),
+        ("Potassium", r["pbr_K_mg_L"], r["rec_K_mg_L"], "mg/L"),
+        ("Sulfate (as S)", r["pbr_S_mg_L"], float("nan"), "mg/L"),
+        ("Sodium", r["pbr_Na_mg_L"], r["rec_Na_mg_L"], "mg/L"),
+        ("Iron", r["pbr_Fe_mg_L"], float("nan"), "mg/L"),
+        ("Molybdenum", r["pbr_Mo_ug_L"], float("nan"), "µg/L"),
+        ("Total dissolved solids", r["pbr_tds_g_L"] * 1000, float("nan"), "mg/L"),
+    ], columns=["", "Algae tank", "Recombined liquor", "Unit"])
+    st.dataframe(conc.round(2).astype(object).where(conc.round(2).notna(), "—"),
+                 hide_index=True, width="stretch")
+
+    st.markdown("**What the loop cannot supply**")
+    st.caption("Elements leave in the exported fertilizer, in the algae the crew eat, and with the "
+               "solids that get charred. Anything the loop cannot replace has to be carried.")
+    sup = pd.DataFrame([(n, r[f"{e}_supplement_g_d"]) for n, e in
+                        [("Phosphorus", "p"), ("Potassium", "k"), ("Sulfur", "s"), ("Iron", "fe"),
+                         ("Nickel", "ni"), ("Cobalt", "co"), ("Molybdenum", "mo")]],
+                       columns=["Element", "Must be carried, g/day"])
+    st.dataframe(sup.round(4), hide_index=True, width="stretch")
+
+    st.markdown("**Sulfur and the digesters**")
+    d1, d2, d3 = st.columns(3)
+    d1.metric("Sulfur in", f"{r['s_in_g_d']:.1f} g/day")
+    d2.metric("Reduced to sulfide", f"{r['s_reduced_g_d']:.2f} g/day",
+              help="Sulfate reducers take the same volatile acids the methanogens want")
+    d3.metric("Methane lost to them", f"{r['ch4_lost_to_srb_m3_d']:.3f} m³/day")
+    st.caption(f"Free H₂S in the second digester stage: {r['ad2_free_h2s_mg_L']:.1f} mg/L "
+               f"(inhibition sets in from about 100 mg/L in unadapted cultures). "
+               f"Bioavailable metals: Fe {r['ad2_fe_mg_L']:.2f}, Ni {r['ad2_ni_mg_L']:.3f}, "
+               f"Co {r['ad2_co_mg_L']:.3f} mg/L. Published sufficiency is Fe 10, Ni 1.0, Co 1.0 mg/kg, "
+               f"with Ni critical at 0.03 and Co at 0.01.")
+    if not p.nutrient_limits_algae or not p.metal_limits_meth:
+        st.info("These elements are **tracked but not limiting** by default. The design was optimised "
+                "assuming nitrogen was the only limit, so switching the limits on (in the sidebar under "
+                "Chemistry) changes the results a lot and needs a fresh optimisation pass.")
+
 
 with t7:
     a, b = st.columns(2)

@@ -129,6 +129,115 @@ class Params:
     x_set: float = 2.0                  # culture density kept by harvesting, g/L
     pbr_n_set: float = 0.10             # dissolved N kept in culture (floor), g N/L
     pbr_n_max: float = 0.30             # ceiling: above this make-up uses clean water, g N/L
+    # ---- elemental chemistry: Na, K, P, S and trace metals -------------------------------------
+    # Human excretion, g/person/day. Urine N is already set above; these are the rest.
+    # Rose et al. 2015, Crit Rev Environ Sci Technol 45:1827 (urine and feces characterisation):
+    #   urine Na 3.45-4.53, K 0.78-2.87, P 0.45-1.30, sulfate 1.34-1.63 g SO4 (= 0.45-0.54 g S)
+    #   feces P 0.35-2.7, K 0.20-2.52, S 0.16
+    urine_na_cmd: float = 4.00
+    urine_k_cmd: float = 2.50
+    urine_p_cmd: float = 0.93
+    urine_s_cmd: float = 0.49          # as sulfate-S
+    feces_na_cmd: float = 0.25         # (est.) most sodium leaves in urine
+    feces_k_cmd: float = 1.00
+    feces_p_cmd: float = 0.50
+    feces_s_cmd: float = 0.16
+    feces_p_organic: float = 0.65      # share of fecal P bound in solids, released as they digest (est.)
+    feces_s_organic: float = 0.80      # share of fecal S as protein sulfur (est.)
+
+    # Trace metals in daily excretion, mg/person/day. Intake is excreted almost entirely at steady
+    # state, so these are dietary reference intakes (NIH ODS; Ni from EFSA dietary exposure).
+    urine_fe_mg: float = 1.0
+    feces_fe_mg: float = 14.0          # most dietary iron is never absorbed
+    urine_ni_mg: float = 0.03
+    feces_ni_mg: float = 0.12
+    urine_co_mg: float = 0.004
+    feces_co_mg: float = 0.008
+    urine_mo_mg: float = 0.075
+    feces_mo_mg: float = 0.025
+
+    # Algae elemental composition, fraction of dry mass. P from Feedipedia dried Chlorella
+    # (8.8 g/kg DM, range 0.6-13.0); K, S and metals are estimates for a replete culture.
+    algae_p_frac: float = 0.0088
+    algae_k_frac: float = 0.010
+    algae_s_frac: float = 0.005
+    algae_fe_frac: float = 3.0e-4      # 0.03 % of dry mass; reported Chlorella iron is 0.02-0.2 %
+    algae_ni_frac: float = 2.0e-6
+    algae_co_frac: float = 2.0e-6
+    algae_mo_frac: float = 1.0e-6
+
+    # Sulfur chemistry in the digesters
+    sulfate_reduction: bool = True     # sulfate reducers compete with methanogens for VFA
+    srb_k_d: float = 2.0               # sulfate reduction rate, 1/d (fast; sulfate is the limit)
+    cod_per_s: float = 2.0             # kg COD consumed per kg sulfate-S reduced (stoichiometric)
+    ki_h2s_mg_L: float = 250.0         # free H2S giving 50 % methanogen inhibition, mg/L.
+                                       # Unadapted cultures inhibit from ~100; adapted ones tolerate
+                                       # >1000 (Koster 1986, Appl Environ Microbiol 52:432).
+    ad_ph: float = 7.2                 # assumed digester pH; sets the H2S and free-NH3 fractions.
+                                       # A real pH needs an alkalinity balance, which is not modelled.
+    h2s_strip_frac: float = 0.45       # share of the H2S formed that leaves in the biogas (est.)
+    sofc_h2s_limit_ppm: float = 1.0    # fuel-cell tolerance; above this the biogas needs scrubbing
+
+    # Trace metal availability and requirement in the digesters
+    # Sulfide and biochar tie metals up. Modelled as an equilibrium partition: the free share is
+    # 1/(1 + S/ks_sulfide + char/ks_char), so availability falls but never reaches zero. Both
+    # constants are estimates; metal sulfides in digesters are nanoparticulate and stay partly
+    # available, which is why dosing works at all.
+    ks_sulfide_gL: float = 0.10        # dissolved sulfide (g/L) that halves metal availability (est.)
+    ks_char_gL: float = 20.0           # biochar (g/L) that halves metal availability (est.)
+    # Sufficient levels for stable mesophilic digestion, mg/kg fresh matter, and the level at which
+    # each became critical (Sriprasert, Zhang & Banks, Univ. of Southampton, eprints 473666):
+    #   sufficient Co 1.0, Ni 1.0, Fe 10, Se 0.1;  critical Co 0.01, Ni 0.03
+    km_ni_mg_L: float = 0.03           # half-saturation for methanogenesis on bioavailable Ni
+    km_co_mg_L: float = 0.01
+    km_fe_mg_L: float = 1.0
+    metal_limits_meth: bool = False    # OFF by default: the thresholds above are literature values for
+                                       # food-waste digesters and the km values here are estimates, so
+                                       # turning this on changes results a lot. Track first, then decide.
+
+    # Micronutrient dosing. Bulk liquor is far more nitrogen-rich than the culture can take, so
+    # phosphate, sulfate and the metals cannot be delivered by adding more liquor: they would
+    # arrive with several times the usable nitrogen. Real plants dose these separately. This models
+    # a selective recovery step (ion exchange / nanofiltration) that moves the ions the culture is
+    # short of out of the liquor, leaving the ammonium behind.
+    nutrient_dosing: bool = True
+    dosing_kWh_per_kg: float = 20.0    # energy to concentrate and transfer the ions (est.)
+    pbr_exchange: bool = False         # bleed culture liquid back to the liquor tank to make room for
+                                       # nutrient make-up when the nitrogen ceiling would block it
+    pbr_min_x_gL: float = 0.02         # re-inoculate from stock below this density; counted and reported
+    pbr_p_set: float = 5.0             # phosphate-P held in the culture, mg/L (est.; replete medium)
+    pbr_s_set: float = 20.0            # sulfate-S held in the culture, mg/L (est.)
+    pbr_fe_set: float = 1.0            # iron held in the culture, mg/L (est.)
+    pbr_k_set: float = 150.0           # potassium held in the culture, mg/L (est.)
+    pbr_ni_ug_set: float = 5.0         # nickel, ug/L (est.)
+    pbr_co_ug_set: float = 5.0         # cobalt, ug/L (est.)
+    pbr_mo_ug_set: float = 10.0        # molybdenum, ug/L; nitrate reductase needs it (est.)
+    dosing_recover: float = 0.5        # share of a liquor ion the recovery step can take per hour
+
+    # Commissioning inventory, mg/L of liquid, applied to every tank at start-up. A real plant is
+    # commissioned with seed sludge in the digesters and a made-up medium in the culture, and both
+    # carry these nutrients. It matters because the loop has to hold a full circulating inventory
+    # before it can run: the algae take up roughly 30 g of phosphorus a day for 10 crew, and the
+    # digesters hold a month of it in transit. Values are typical of digestate and of a
+    # modified Bold's basal medium.
+    medium_p_mg_L: float = 100.0
+    medium_k_mg_L: float = 800.0
+    medium_s_mg_L: float = 100.0
+    medium_na_mg_L: float = 800.0
+    medium_fe_mg_L: float = 20.0
+    medium_ni_ug_L: float = 50.0
+    medium_co_ug_L: float = 50.0
+    medium_mo_ug_L: float = 50.0
+
+    # Algae nutrient requirements beyond nitrogen
+    nutrient_limits_algae: bool = False  # OFF by default: P, K, S, Fe and Mo are tracked and reported
+                                         # either way, but only limit growth when this is on. The
+                                         # design was optimised assuming nitrogen was the only limit,
+                                         # so switching this on needs a fresh optimisation pass.
+    algae_mo_for_no3: bool = True      # nitrate reductase is a molybdoenzyme: no Mo, no nitrate use
+    km_mo_alg_ug_L: float = 1.0        # half-saturation for Mo in the culture, ug/L (est.)
+    km_fe_alg_mg_L: float = 0.05       # half-saturation for Fe in the culture, mg/L (est.)
+
     tds_max: float = 15.0               # salt limit in culture, g/L (blowdown above)
     pq_nh4: float = 1.05                # O2/CO2 molar ratio on ammonium
     pq_no3: float = 1.30                # O2/CO2 molar ratio on nitrate

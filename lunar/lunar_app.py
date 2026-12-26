@@ -255,6 +255,28 @@ with tabs[5]:
     with b:
         st.markdown("Nitrogen in the hydroponic solution (g/L)")
         st.line_chart(dl.rename(columns={"hydro_N_g_L": "g N/L"}), x="day", y="g N/L", color=C[2])
+    st.markdown("**Other elements**")
+    st.caption("Sodium, potassium, phosphorus, sulfur and the trace metals are tracked through the "
+               "whole loop. Per module, per day.")
+    e1, e2, e3 = st.columns(3)
+    e1.metric("Fertilizer N-P-K", m["fert_NPK"], help="grams per day of each element")
+    e2.metric("H₂S in the biogas", f"{m['h2s_biogas_ppm']:,.0f} ppm",
+              help="A fuel cell needs single-digit ppm, so the biogas would need scrubbing before it "
+                   "could be burned for power.")
+    e3.metric("Sodium in the culture", f"{m['pbr_Na_mg_L']:,.0f} mg/L",
+              help="Sodium has no biological sink, so it concentrates until the brine processor purges it.")
+    el = pd.DataFrame([(n, m[f"pbr_{k}_mg_L"] if u == "mg/L" else m[f"pbr_{k}_ug_L"], u,
+                        m[f"{e}_supplement_g_d"] * c["modules"])
+                       for n, k, u, e in [("Phosphate (as P)", "P", "mg/L", "p"),
+                                          ("Potassium", "K", "mg/L", "k"),
+                                          ("Sulfate (as S)", "S", "mg/L", "s"),
+                                          ("Sodium", "Na", "mg/L", "na"),
+                                          ("Iron", "Fe", "mg/L", "fe"),
+                                          ("Molybdenum", "Mo", "µg/L", "mo")]
+                       if f"{e}_supplement_g_d" in m],
+                      columns=["Element", "In the algae tank", "Unit", "Colony must carry, g/day"])
+    st.dataframe(el.round(3), hide_index=True, width="stretch")
+
     st.caption(f"Water make-up {c['water_makeup_m3_d']:.0f} m³/day in, surplus {c['water_out_m3_d']:.0f} m³/day out; "
                f"fresh food carries {c['food_water_m3_d']:.0f} m³/day to the crew. Crops take up "
                f"{c['crop_n_kg_d']:,.0f} kg N/day, recycled from urine and digested residue; "

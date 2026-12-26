@@ -45,14 +45,28 @@ W, VSD, VSI, ASH, SALT, CH4P, VFA, UREA, TAN, NO3, ORGN, CHAR = range(12)
 # VSD/CH4P = feces (and anything else), VSDA/CH4PA = algae, VSDC/CH4PC = cellulose (paper, wipes),
 # VSDP/CH4PP = PHA containers.
 VSDA, CH4PA, VSDC, CH4PC, VSDP, CH4PP = range(12, 18)
-NC = 18
-COMP_NAMES = ["water", "vs_degradable", "vs_inert", "ash", "salts",
+# elemental pools. SALT above is now only "other" dissolved salts (chloride, etc.); sodium,
+# potassium, phosphorus and sulfur are tracked in their own right, because they behave differently:
+# sodium has no biological sink and must be purged, potassium and phosphorus must be kept, and
+# sulfur turns into H2S, which poisons methanogens and the fuel cell.
+NA, POT, PO4, ORGP, SO4, SULF, ORGS = range(18, 25)   # POT = potassium (K is the light constant)
+# trace metals: enzyme cofactors. FE/NI/CO are needed by the methanogens (F430, corrinoids,
+# hydrogenases); MO is needed for nitrate reductase, so without it algae cannot use nitrate.
+FE, NI, CO, MO = range(25, 29)
+NC = 29
+COMP_NAMES = ["water", "vs_degradable", "vs_inert", "ash", "other_salts",
               "ch4_potential_m3", "vfa_as_ch4_m3", "urea_N", "ammonium_N",
               "nitrate_N", "organic_N", "biochar",
               "vs_degradable_algae", "ch4_potential_algae_m3", "vs_degradable_cellulose",
-              "ch4_potential_cellulose_m3", "vs_degradable_pha", "ch4_potential_pha_m3"]
+              "ch4_potential_cellulose_m3", "vs_degradable_pha", "ch4_potential_pha_m3",
+              "sodium", "potassium", "phosphate_P", "organic_P", "sulfate_S", "sulfide_S",
+              "organic_S", "iron", "nickel", "cobalt", "molybdenum"]
 VSD_POOLS = (VSD, VSDA, VSDC, VSDP)
 CH4P_POOLS = (CH4P, CH4PA, CH4PC, CH4PP)
+METALS = (FE, NI, CO, MO)
+METAL_NAMES = ("fe", "ni", "co", "mo")
+# every pool that is a dissolved ion or salt (counts toward TDS and leaves in blowdown)
+DISSOLVED = (SALT, NA, POT, PO4, SO4, SULF)
 
 
 CH4_KG_PER_M3 = 0.717       # methane gas density at 0 C, 1 atm (volumes here are at 0 C, 1 atm)
@@ -61,16 +75,47 @@ LCH4_KG_PER_L = 0.4226      # liquid methane at its boiling point (-162 C, 1 atm
 
 def vol_of(c: np.ndarray) -> float:
     """Liquid volume in L (water + suspended/dissolved solids, density ~1)."""
-    return float(c[W] + c[VSD] + c[VSDA] + c[VSDC] + c[VSDP] + c[VSI] + c[ASH] + c[SALT] + c[CHAR])
+    return float(c[W] + c[VSD] + c[VSDA] + c[VSDC] + c[VSDP] + c[VSI] + c[ASH] + c[SALT] + c[CHAR]
+                 + c[NA] + c[POT] + c[PO4] + c[ORGP] + c[SO4] + c[SULF] + c[ORGS] + c[[FE, NI, CO, MO]].sum())
 
 
 def dissolved_kg(c: np.ndarray) -> float:
     """Approximate dissolved salts + N species mass (for TDS limits)."""
-    return float(c[SALT] + c[TAN] * 18 / 14 + c[NO3] * 62 / 14 + c[UREA] * 60 / 28)
+    return float(c[SALT] + c[TAN] * 18 / 14 + c[NO3] * 62 / 14 + c[UREA] * 60 / 28
+                 + c[NA] + c[POT] + c[PO4] * 95 / 31 + c[SO4] * 96 / 32 + c[SULF] * 34 / 32)
 
 
 def n_total(c: np.ndarray) -> float:
     return float(c[UREA] + c[TAN] + c[NO3] + c[ORGN])
+
+
+def p_total(c: np.ndarray) -> float:
+    return float(c[PO4] + c[ORGP])
+
+
+def s_total(c: np.ndarray) -> float:
+    return float(c[SO4] + c[SULF] + c[ORGS])
+
+
+def k_total(c: np.ndarray) -> float:
+    return float(c[POT])
+
+
+def na_total(c: np.ndarray) -> float:
+    return float(c[NA])
+
+
+def h2s_fraction(ph: float) -> float:
+    """Share of dissolved sulfide present as un-ionised H2S (the toxic, strippable form).
+    First dissociation of H2S, pKa1 = 7.05 at 35 C."""
+    return 1.0 / (1.0 + 10 ** (ph - 7.05))
+
+
+def nh3_fraction(ph: float, temp_c: float = 35.0) -> float:
+    """Share of total ammonium present as free NH3, the form that actually inhibits methanogens.
+    pKa from Emerson et al. 1975."""
+    pka = 0.09018 + 2729.92 / (temp_c + 273.15)
+    return 1.0 / (1.0 + 10 ** (pka - ph))
 
 
 from params import SPECIES, Params   # all assumptions live in params.py
@@ -262,25 +307,58 @@ class System:
                         n_lost=0.0, sludge=0.0, base_kg=0.0, water_short=0.0,
                         energy_kWh=0.0, fert_L=0.0, fert_N=0.0, makeup_water=0.0,
                         n_excreted=0.0, n_overflow=0.0, n_eaten=0.0,
+                        p_excreted=0.0, k_excreted=0.0, s_excreted=0.0, na_excreted=0.0,
+                        p_overflow=0.0, k_overflow=0.0, s_overflow=0.0, na_overflow=0.0,
+                        fe_excreted=0.0, ni_excreted=0.0, co_excreted=0.0, mo_excreted=0.0,
+                        fe_overflow=0.0, ni_overflow=0.0, co_overflow=0.0, mo_overflow=0.0,
                         flow_ad1=0.0, flow_ad2=0.0, flow_nit=0.0, flow_urine=0.0, flow_rec=0.0,
                         water_out=0.0, rxn_water=0.0, cake_water_lost=0.0, brine_water_lost=0.0,
                         brine_salt=0.0, cake_dry=0.0, char_cake=0.0, char_waste=0.0, char_dosed=0.0,
+                        s_reduced=0.0, ch4_lost_to_srb=0.0, h2s_gas_S=0.0,
+                        fe_lost=0.0, ni_lost=0.0, co_lost=0.0, mo_lost=0.0,
+                        p_lost=0.0, k_lost=0.0, s_lost=0.0, na_lost=0.0, na_purged=0.0,
+                        fert_P=0.0, fert_K=0.0, p_eaten=0.0, k_eaten=0.0, s_eaten=0.0,
+                        s_exported=0.0, na_exported=0.0, p_exported=0.0, k_exported=0.0,
+                        fe_exported=0.0, ni_exported=0.0, co_exported=0.0, mo_exported=0.0,
+                        fe_eaten=0.0, ni_eaten=0.0, co_eaten=0.0, mo_eaten=0.0,
                         pyro_volatiles=0.0, waste_water_in=0.0, crew_water_in=0.0,
                         fert_water_lost=0.0, fert_solid=0.0,
                         cons_ad_kg=0.0, cons_pyro_kg=0.0, char_cons=0.0, cons_water_in=0.0, te_kg=0.0,
                         cons_dry_kg=0.0, cn_capped_kg=0.0, food_dryer_lost=0.0,
-                        ch4p_in_feces=0.0, ch4p_in_char=0.0, overflow_water=0.0)
+                        ch4p_in_feces=0.0, ch4p_in_char=0.0, overflow_water=0.0,
+                        pbr_exchanged=0.0, reinoculated=0.0, nutrients_dosed=0.0,
+                        p_supplement=0.0, k_supplement=0.0, s_supplement=0.0, na_supplement=0.0,
+                        fe_supplement=0.0, ni_supplement=0.0, co_supplement=0.0, mo_supplement=0.0)
         self.log = []
+        self._h2s_ppm = []
+        self.charge_medium()
+        # starting inventory of every tracked element, for the mass-balance audits
+        # the starting algae inoculum already holds some of every nutrient
+        self.start_inv = {}
+        for el, (tot, frac) in EL_GET.items():
+            v = element_inventory(self, tot)
+            if frac is not None:
+                v += (self.biomass + self.food) * getattr(p, frac)
+            self.start_inv[el] = v
 
     # ---- helpers that build streams --------------------------------------
     def urine_event(self, mass):
         p = self.p
         c = np.zeros(NC)
-        un_kg = p.urine_n_frac * self.n_exc_g / 1000.0 * mass / p.urine_kg_cmd
+        f = mass / p.urine_kg_cmd                       # share of a day's urine in this event
+        un_kg = p.urine_n_frac * self.n_exc_g / 1000.0 * f
         c[UREA] = un_kg
-        solids = p.urine_solids_kg_cmd * mass / p.urine_kg_cmd
-        c[SALT] = max(solids - un_kg * 60 / 28, 0.25 * solids)
-        c[W] = mass - c[SALT]
+        solids = p.urine_solids_kg_cmd * f
+        # urine carries most of the body's sodium, potassium, phosphorus and sulfur
+        c[NA] = p.urine_na_cmd / 1000 * f
+        c[POT] = p.urine_k_cmd / 1000 * f
+        c[PO4] = p.urine_p_cmd / 1000 * f               # all urine P is already orthophosphate
+        c[SO4] = p.urine_s_cmd / 1000 * f               # as sulfate-S
+        for idx, nm in zip(METALS, METAL_NAMES):
+            c[idx] = getattr(p, f"urine_{nm}_mg") / 1e6 * f
+        named = un_kg * 60 / 28 + c[NA] + c[POT] + c[PO4] + c[SO4]
+        c[SALT] = max(solids - named, 0.10 * solids)    # the rest: chloride, creatinine, counter-ions
+        c[W] = mass - c[SALT] - c[NA] - c[POT] - c[PO4] - c[SO4] - c[[FE, NI, CO, MO]].sum()
         return c
 
     def feces_event(self, mass):
@@ -292,7 +370,22 @@ class System:
         c[VSI] = vs - c[VSD]
         c[ASH] = ts - vs
         c[CH4P] = p.b0_feces * vs
-        c[ORGN] = (1 - p.urine_n_frac) * self.n_exc_g / 1000.0 * mass / p.feces_wet_kg_cmd
+        f = mass / p.feces_wet_kg_cmd
+        c[ORGN] = (1 - p.urine_n_frac) * self.n_exc_g / 1000.0 * f
+        # feces carry the dietary minerals that were never absorbed. The organic share is bound in
+        # the solids and is released as they digest; the rest is already soluble.
+        pp = p.feces_p_cmd / 1000 * f
+        c[ORGP] = pp * p.feces_p_organic; c[PO4] = pp - c[ORGP]
+        ss = p.feces_s_cmd / 1000 * f
+        c[ORGS] = ss * p.feces_s_organic; c[SO4] = ss - c[ORGS]
+        c[NA] = p.feces_na_cmd / 1000 * f
+        c[POT] = p.feces_k_cmd / 1000 * f
+        for idx, nm in zip(METALS, METAL_NAMES):
+            c[idx] = getattr(p, f"feces_{nm}_mg") / 1e6 * f
+        # these minerals are part of the measured total solids, so take them out of the ash
+        c[ASH] = max(0.0, c[ASH] - c[ORGP] - c[PO4] - c[SO4] - c[NA] - c[POT]
+                     - c[[FE, NI, CO, MO]].sum())
+        c[VSD] = max(0.0, c[VSD] - c[ORGS])      # protein sulfur is part of the volatile solids
         c[W] = mass - ts
         return c
 
@@ -305,6 +398,15 @@ class System:
         c[ASH] = dry_kg - vs
         c[CH4PA] = p.b0_algae * vs
         c[ORGN] = dry_kg * self.sp["n_frac"]
+        c[ORGP] = dry_kg * p.algae_p_frac
+        c[ORGS] = dry_kg * p.algae_s_frac
+        c[POT] = dry_kg * p.algae_k_frac          # potassium stays ionic, released as cells lyse
+        for idx, nm in zip(METALS, METAL_NAMES):
+            c[idx] = dry_kg * getattr(p, f"algae_{nm}_frac")
+        # the mineral elements come out of the ash and the protein sulfur out of the volatile
+        # solids, so that the stream still adds up to its dry mass
+        c[ASH] = max(0.0, c[ASH] - c[ORGP] - c[POT] - c[[FE, NI, CO, MO]].sum())
+        c[VSDA] = max(0.0, c[VSDA] - c[ORGS])
         c[W] = water_kg
         return c
 
@@ -325,6 +427,53 @@ class System:
         c[ch4p] = (p.b0_pha if kind == "pha" else p.b0_cellulose) * vs
         c[W] = dry_kg * wf / (1 - wf)
         return c
+
+    def charge_medium(self):
+        """Commission the liquid inventory with a made-up nutrient medium, as a real plant would.
+        Without this the loop starts with no phosphorus, potassium or iron and cannot prime itself."""
+        p = self.p
+        for v in ([self.pbr, self.rec, self.urine, self.feed_buf]
+                  + self.nit.vessels() + self.ad1.vessels() + self.ad2.vessels()):
+            vol = max(v.vol, 0.0)
+            if vol <= 0:
+                continue
+            v.c[PO4] += p.medium_p_mg_L / 1e6 * vol
+            v.c[POT] += p.medium_k_mg_L / 1e6 * vol
+            v.c[SO4] += p.medium_s_mg_L / 1e6 * vol
+            v.c[NA] += p.medium_na_mg_L / 1e6 * vol
+            v.c[FE] += p.medium_fe_mg_L / 1e6 * vol
+            v.c[NI] += p.medium_ni_ug_L / 1e9 * vol
+            v.c[CO] += p.medium_co_ug_L / 1e9 * vol
+            v.c[MO] += p.medium_mo_ug_L / 1e9 * vol
+
+    def _overflow_elements(self, c):
+        self.cum["p_overflow"] += p_total(c); self.cum["k_overflow"] += c[POT]
+        self.cum["s_overflow"] += s_total(c); self.cum["na_overflow"] += c[NA]
+        for idx, nm in zip(METALS, METAL_NAMES):
+            self.cum[f"{nm}_overflow"] += c[idx]
+
+    def metal_free(self, c, vol):
+        """Bioavailable metal, mg/L. Sulfide precipitates Fe, Ni and Co as sulfides and biochar
+        adsorbs them, but neither is a hard sink: the particles stay partly available, so this is
+        an equilibrium partition, not stoichiometry."""
+        p = self.p
+        v = max(vol, 1e-6)
+        s_gL = c[SULF] * 1000 / v                      # dissolved sulfide, g/L
+        ch_gL = c[CHAR] * 1000 / v                     # biochar, g/L
+        free_frac = 1.0 / (1.0 + s_gL / p.ks_sulfide_gL + ch_gL / p.ks_char_gL)
+        return {nm: float(c[i]) * free_frac * 1e6 / v for i, nm in zip((FE, NI, CO), ("fe", "ni", "co"))}
+
+    def metal_limit(self, v):
+        """Monod limitation of methanogenesis by the scarcest cofactor metal."""
+        p = self.p
+        if not p.metal_limits_meth:
+            return 1.0
+        m = self.metal_free(v.c, v.vol)
+        lim = 1.0
+        for nm in ("fe", "ni", "co"):
+            km = getattr(p, f"km_{nm}_mg_L")
+            lim = min(lim, m[nm] / (m[nm] + km))
+        return lim
 
     def c_of(self, c):
         """Carbon (kg) in a stream, from each solids pool's carbon content (for the feed C/N)."""
@@ -396,6 +545,10 @@ class System:
                     yield self.env.timeout(t - self.env.now)
                 ev = self.urine_event(m) if kind == "u" else self.feces_event(m)
                 self.cum["n_excreted"] += n_total(ev)
+                self.cum["p_excreted"] += p_total(ev); self.cum["k_excreted"] += ev[POT]
+                self.cum["s_excreted"] += s_total(ev); self.cum["na_excreted"] += ev[NA]
+                for idx, nm in zip(METALS, METAL_NAMES):
+                    self.cum[f"{nm}_excreted"] += ev[idx]
                 self.cum["crew_water_in"] += ev[W]
                 if kind == "u":
                     self.inbox_urine += ev
@@ -418,6 +571,12 @@ class System:
             self.food -= a * p.crew / 1000
             self.cum["food_eaten"] += a * p.crew / 1000
             self.cum["n_eaten"] += a * p.crew / 1000 * sp["n_frac"]
+            eaten_kg = a * p.crew / 1000
+            self.cum["p_eaten"] += eaten_kg * p.algae_p_frac
+            self.cum["k_eaten"] += eaten_kg * p.algae_k_frac
+            self.cum["s_eaten"] += eaten_kg * p.algae_s_frac
+            for nm in METAL_NAMES:
+                self.cum[f"{nm}_eaten"] += eaten_kg * getattr(p, f"algae_{nm}_frac")
             self.algae_intake_g = a
             protein = a * sp["protein"] + p.diet_protein_frac * (p.diet_kcal - a * sp["kcal_per_g"]) / 4
             self.n_exc_g = protein / 6.25
@@ -441,7 +600,7 @@ class System:
         now = self.env.now
         hod = int(now % 24)
         e = dict(led=0.0, aer=0.0, ad_heat=0.0, past=0.0, memb=0.0, dryer=0.0, mix=0.0, comp=0.0, strip=0.0,
-                 cake=0.0, pyro=0.0, shred=0.0)
+                 cake=0.0, pyro=0.0, shred=0.0, dose=0.0)
         if hod == 0:                     # day boundary: close yesterday's feed C/N, release today's consumables
             if self.day_n > 0:
                 self.cn_prev = self.day_c / self.day_n
@@ -459,6 +618,7 @@ class System:
             self.cum["flow_urine"] += uv * acc
             if acc < 1:
                 self.cum["n_overflow"] += n_total(u) * (1 - acc)
+                self._overflow_elements(u * (1 - acc))
                 self.cum["urine_overflow"] += uv * (1 - acc)
                 self.cum["overflow"] += uv * (1 - acc)
                 self.cum["overflow_water"] += u[W] * (1 - acc)
@@ -490,6 +650,7 @@ class System:
                 self.cum["overflow"] += vol_of(ov)
                 self.cum["overflow_water"] += ov[W]
                 self.cum["n_overflow"] += n_total(ov)
+                self._overflow_elements(ov)
 
         # 2. urine hold -> nitrification ---------------------------------------
         if self.urine.vol >= p.fill_high * self.urine.cap:
@@ -532,7 +693,10 @@ class System:
                     add = min(want, self.char)
                     v.c[CHAR] += add; self.char -= add; self.cum["char_dosed"] += add
         ch4 = 0.0
+        h2s_gas = 0.0
         self._ad_state = []
+        self._s_state = []
+        self._h2s_f = h2s_fraction(p.ad_ph)      # share of dissolved sulfide that is free H2S
         for stage, tank in ((1, self.ad1), (2, self.ad2)):
             for v in tank.vessels():
                 if v.vol <= 0:
@@ -558,24 +722,50 @@ class System:
                     self.cum_ch4p[src] += dp
                     if vsd in (VSD, VSDA):
                         dv_fa += dv
-                # organic N (feces + algae protein) is released as their solids break down
-                dn = v.c[ORGN] * (dv_fa / fa0) if fa0 > 1e-12 else 0.0
+                # organic N, P and S (feces + algae protein) are released as their solids break down
+                rel = (dv_fa / fa0) if fa0 > 1e-12 else 0.0
+                dn = v.c[ORGN] * rel
                 v.c[ORGN] -= dn; v.c[TAN] += dn
+                dp_ = v.c[ORGP] * rel
+                v.c[ORGP] -= dp_; v.c[PO4] += dp_
+                ds = v.c[ORGS] * rel                      # protein sulfur mineralises to sulfide
+                v.c[ORGS] -= ds; v.c[SULF] += ds
                 if f > 0 and v.c[VSI] > 0:                                   # biochar opens up 'inert' VS
                     di = v.c[VSI] * (1 - math.exp(-p.kh_d * p.char_inert_degrade * f / 24))
                     v.c[VSI] -= di; v.c[VSD] += di; v.c[CH4P] += p.b0_algae * di
                     self.cum["ch4p_in_char"] += p.b0_algae * di      # biochar bonus shares the feces pool
+                # ---- sulfate reduction: SRB take VFA that would otherwise have made methane ----
+                if p.sulfate_reduction and v.c[SO4] > 1e-12 and v.c[VFA] > 1e-12:
+                    want = v.c[SO4] * (1 - math.exp(-p.srb_k_d / 24))
+                    # VFA is carried as its methane equivalent; 1 m3 CH4 = 2.857 kg COD
+                    vfa_cod = v.c[VFA] * 2.857
+                    got = min(want, vfa_cod / p.cod_per_s)
+                    v.c[SO4] -= got; v.c[SULF] += got
+                    v.c[VFA] -= got * p.cod_per_s / 2.857
+                    self.cum["s_reduced"] += got
+                    self.cum["ch4_lost_to_srb"] += got * p.cod_per_s / 2.857
                 free_tan = max(0.0, v.c[TAN] - p.char_n_sorb * v.c[CHAR])   # ammonium held on char
                 tan_gl = free_tan * 1000 / max(v.vol, 1e-6)
                 ki = p.ki_tan * (1 + p.char_max_ki_boost * f)
                 inhib = 1.0 / (1.0 + tan_gl / ki)
-                k = (p.k_meth_d * (1 + p.char_max_meth_boost * f) / 24 * inhib
+                # ---- free H2S inhibits methanogens as well ----
+                h2s_mg_L = (v.c[SULF] * self._h2s_f * 1e6 / max(v.vol, 1e-6)) * 34 / 32
+                inhib_s = 1.0 / (1.0 + h2s_mg_L / p.ki_h2s_mg_L)
+                # ---- trace metals: cofactors for the methanogen enzymes ----
+                m_lim = self.metal_limit(v)
+                k = (p.k_meth_d * (1 + p.char_max_meth_boost * f) / 24 * inhib * inhib_s * m_lim
                      * (p.acid_stage_meth_frac if stage == 1 else 1.0))
                 dm = v.c[VFA] * (1 - math.exp(-k))
                 v.c[VFA] -= dm
                 ch4 += dm
+                # ---- strip the H2S that leaves with the biogas ----
+                if v.c[SULF] > 0:
+                    out_s = v.c[SULF] * self._h2s_f * p.h2s_strip_frac
+                    v.c[SULF] -= out_s
+                    h2s_gas += out_s
                 if stage == 2:
                     self._ad_state.append((tan_gl, ki, cg))
+                    self._s_state.append((h2s_mg_L, m_lim))
         # side-stream ammonia stripping: AD2 ammonium -> recombination (stays in the N loop)
         if p.ad_strip_per_d > 0:
             fs = 1 - math.exp(-p.ad_strip_per_d / 24)
@@ -585,6 +775,11 @@ class System:
             self.rec.c[TAN] += stripped
             e["strip"] = stripped * p.strip_kWh_per_kgN
         biogas_co2 = ch4 * (1 - p.ch4_frac_biogas) / p.ch4_frac_biogas * 1.964
+        biogas_m3 = ch4 / p.ch4_frac_biogas
+        if biogas_m3 > 1e-12:
+            h2s_ppm = h2s_gas / 32.06 * 22.414 / biogas_m3 * 1e6
+            self._h2s_ppm = [h2s_ppm]
+        self.cum["h2s_gas_S"] += h2s_gas
         self.cum["ch4_m3"] += ch4
         e["comp"] = ch4 * p.ch4_compress_kWh_per_m3
         ad_vol = sum(v.vol for v in self.ad1.vessels() + self.ad2.vessels())
@@ -609,14 +804,26 @@ class System:
             cap = p.solids_capture
             solids = ad_out[[VSD, VSDA, VSDC, VSDP, VSI, ASH]].sum() * cap
             cake = np.zeros(NC)
-            for idx in (VSD, VSI, ASH, CH4P, ORGN, CHAR) + (VSDA, CH4PA, VSDC, CH4PC, VSDP, CH4PP):
+            for idx in ((VSD, VSI, ASH, CH4P, ORGN, CHAR, ORGP, ORGS)
+                        + (VSDA, CH4PA, VSDC, CH4PC, VSDP, CH4PP)):
                 cake[idx] = ad_out[idx] * cap
+            # only the metal that is precipitated or adsorbed onto the solids leaves with them;
+            # what is dissolved stays in the liquor and recycles
+            bound = 1.0 - (1.0 / (1.0 + (ad_out[SULF] * 1000 / max(vol_of(ad_out), 1e-9)) / p.ks_sulfide_gL
+                                  + (ad_out[CHAR] * 1000 / max(vol_of(ad_out), 1e-9)) / p.ks_char_gL))
+            for idx in METALS:
+                cake[idx] = ad_out[idx] * cap * bound
             solids += ad_out[CHAR] * cap
             cake_w = min(ad_out[W], solids * (1 / p.cake_ts - 1))
             cake[W] = cake_w
             ad_out = ad_out - cake
             self.cum["sludge"] += vol_of(cake)
             self.cum["n_lost"] += cake[ORGN]
+            # charring the cake locks these elements into the biochar store
+            self.cum["p_lost"] += p_total(cake); self.cum["s_lost"] += s_total(cake)
+            self.cum["k_lost"] += cake[POT]; self.cum["na_lost"] += cake[NA]
+            for idx, nm in zip(METALS, METAL_NAMES):
+                self.cum[f"{nm}_lost"] += cake[idx]
             # dry the cake (water back to the internal loop), then char it
             rec_w = cake_w * p.cake_dryer_recovery
             self.water += rec_w
@@ -646,6 +853,11 @@ class System:
             fert = self.rec.take(self.rec.vol - (p.rec_export_frac - 0.05) * self.rec.cap)
             self.cum["fert_L"] += vol_of(fert)
             self.cum["fert_N"] += n_total(fert)
+            self.cum["fert_P"] += p_total(fert)
+            self.cum["fert_K"] += fert[POT]
+            self.cum["s_exported"] += s_total(fert); self.cum["na_exported"] += fert[NA]
+            for idx, nm in zip(METALS, METAL_NAMES):
+                self.cum[f"{nm}_exported"] += fert[idx]
             # dry it to solid fertilizer salts; water goes back to the loop
             rw = fert[W] * p.cake_dryer_recovery
             self.water += rw
@@ -719,14 +931,40 @@ class System:
         stored_kw = 0.0
         o2_alg = 0.0
         if gross > 0:
-            n_av = self.pbr.c[TAN] + self.pbr.c[UREA] + self.pbr.c[NO3]
+            # molybdenum gates nitrate: nitrate reductase is a molybdoenzyme
+            mo_ug_L = self.pbr.c[MO] * 1e9 / max(self.pbr.vol, 1e-9)
+            mo_f = (mo_ug_L / (mo_ug_L + p.km_mo_alg_ug_L)
+                    if (p.algae_mo_for_no3 and p.nutrient_limits_algae) else 1.0)
+            n_av = self.pbr.c[TAN] + self.pbr.c[UREA] + self.pbr.c[NO3] * mo_f
             n_need = gross / 1000 * sp["n_frac"]
             co2_need = gross / 1000 * sp["co2_per_g"]
+            p_need = gross / 1000 * p.algae_p_frac
+            k_need = gross / 1000 * p.algae_k_frac
+            s_need = gross / 1000 * p.algae_s_frac
             s = 1.0
             if n_need > n_av:
                 s = n_av / n_need; limit = "N"
             if co2_need * s > self.co2:
                 s = self.co2 / co2_need; limit = "CO2"
+            fe_mg_L = self.pbr.c[FE] * 1e6 / max(self.pbr.vol, 1e-9)
+            fe_f = fe_mg_L / (fe_mg_L + p.km_fe_alg_mg_L)
+            # which nutrient would bind first, whether or not it is allowed to
+            self.nutrient_headroom = dict(
+                P=float(self.pbr.c[PO4] / max(p_need, 1e-15)),
+                K=float(self.pbr.c[POT] / max(k_need, 1e-15)),
+                S=float(self.pbr.c[SO4] / max(s_need, 1e-15)), Fe=fe_f, Mo=mo_f)
+            if p.nutrient_limits_algae:
+                if p_need * s > self.pbr.c[PO4]:
+                    s = self.pbr.c[PO4] / max(p_need, 1e-15); limit = "P"
+                if k_need * s > self.pbr.c[POT]:
+                    s = self.pbr.c[POT] / max(k_need, 1e-15); limit = "K"
+                if s_need * s > self.pbr.c[SO4]:
+                    s = self.pbr.c[SO4] / max(s_need, 1e-15); limit = "S"
+                if fe_f < 0.999:
+                    s *= fe_f
+                    if fe_f < 0.9:
+                        limit = "Fe"
+            s = max(s, 0.0)
             g = gross * s / 1000                                            # kg
             nn = g * sp["n_frac"]
             take_nh = min(nn, self.pbr.c[TAN] + self.pbr.c[UREA])
@@ -734,6 +972,18 @@ class System:
             self.pbr.c[TAN] -= self.pbr.c[TAN] * fr; self.pbr.c[UREA] -= self.pbr.c[UREA] * fr
             take_no3 = min(nn - take_nh, self.pbr.c[NO3])
             self.pbr.c[NO3] -= take_no3
+            # the other nutrients go into the biomass too. Whatever the culture cannot supply has
+            # to be made up from stores, which is a consumable the mission would have to carry;
+            # it is recorded rather than silently clipped.
+            for idx, el, frac in ((PO4, "p", p.algae_p_frac), (POT, "k", p.algae_k_frac),
+                                  (SO4, "s", p.algae_s_frac)) + tuple(
+                                  (i, nm, getattr(p, f"algae_{nm}_frac"))
+                                  for i, nm in zip(METALS, METAL_NAMES)):
+                need = g * frac
+                take = min(need, max(0.0, self.pbr.c[idx]))
+                self.pbr.c[idx] -= take
+                if need > take:
+                    self.cum[f"{el}_supplement"] += need - take
             pq = (take_nh * p.pq_nh4 + take_no3 * p.pq_no3) / max(nn, 1e-12)
             co2_f = g * sp["co2_per_g"]
             self.co2 -= co2_f
@@ -753,10 +1003,20 @@ class System:
             o2_alg = -g * sp["co2_per_g"] * 32 / 44
             self.co2 += g * sp["co2_per_g"]
             self.pbr.c[TAN] += g * sp["n_frac"]
+            self.pbr.c[PO4] += g * p.algae_p_frac
+            self.pbr.c[POT] += g * p.algae_k_frac
+            self.pbr.c[SO4] += g * p.algae_s_frac
+            for idx, nm in zip(METALS, METAL_NAMES):
+                self.pbr.c[idx] += g * getattr(p, f"algae_{nm}_frac")
             wp = g * sp["co2_per_g"] * 0.245                                  # respiration gives water back
             self.pbr.c[W] += wp; self.cum["rxn_water"] += wp
             stored_kw = -g * 1000 * p.biomass_kJ_per_g / 3600
 
+        # a culture that crashes cannot regrow from nothing; a real plant re-seeds it from stock
+        x_min = p.pbr_min_x_gL * V / 1000
+        if self.biomass < x_min:
+            self.cum["reinoculated"] += x_min - self.biomass
+            self.biomass = x_min
         # harvest to hold density at x_set
         X = self.biomass * 1000 / V
         if X > p.x_set:
@@ -790,16 +1050,56 @@ class System:
         rec_n = (self.rec.c[TAN] + self.rec.c[UREA] + self.rec.c[NO3]) / max(self.rec.vol, 1e-9)
         if n_now < p.pbr_n_set * p.pbr_vol_L / 1000 and rec_n > 1e-9:
             extra = (p.pbr_n_set * p.pbr_vol_L / 1000 - n_now) / rec_n
-            extra = min(extra, 0.05 * p.pbr_vol_L)
+        # the culture needs more than nitrogen: draw enough liquor to hold the phosphate, sulfate
+        # and iron setpoints too, or the algae starve of P while the liquor fills up with it
+        for idx, setp in ((PO4, p.pbr_p_set), (SO4, p.pbr_s_set), (FE, p.pbr_fe_set)):
+            have = self.pbr.c[idx]
+            want = setp * p.pbr_vol_L / 1e6
+            conc = self.rec.c[idx] / max(self.rec.vol, 1e-9)
+            if have < want and conc > 1e-12:
+                extra = max(extra, (want - have) / conc)
+        extra = min(extra, 0.05 * p.pbr_vol_L)
         avail = max(0.0, self.rec.vol - p.rec_low * self.rec.cap)
         n_room = max(0.0, p.pbr_n_max * p.pbr_vol_L / 1000 - n_now)
-        fv = min(deficit + extra, avail, n_room / rec_n if rec_n > 1e-9 else avail)
+        want_v = deficit + extra
+        cap_n = n_room / rec_n if rec_n > 1e-9 else avail
+        if p.pbr_exchange and want_v > cap_n and self.rec.room() > 0:
+            # nitrogen ceiling is in the way: exchange some culture liquid for fresh liquor
+            bleed = min(want_v - cap_n, 0.05 * p.pbr_vol_L, self.rec.room(),
+                        max(0.0, self.pbr.vol - 0.5 * p.pbr_vol_L))
+            if bleed > 0:
+                self.rec.add(self.pbr.take(bleed))
+                self.cum["pbr_exchanged"] += bleed
+                n_now = self.pbr.c[TAN] + self.pbr.c[UREA] + self.pbr.c[NO3]
+                n_room = max(0.0, p.pbr_n_max * p.pbr_vol_L / 1000 - n_now)
+                cap_n = n_room / rec_n if rec_n > 1e-9 else avail
+                deficit = max(deficit, p.pbr_vol_L - self.pbr.vol)
+                want_v = deficit + extra
+        fv = min(want_v, avail, cap_n)
         clean = max(0.0, deficit - fv)                 # rest of make-up from clean water
         clean = min(clean, max(0.0, self.water))
         if clean > 0:
             self.water -= clean
             self.pbr.c[W] += clean
             self.cum["makeup_water"] += clean
+        # ---- selective micronutrient dosing from the liquor ----
+        if p.nutrient_dosing:
+            moved = 0.0
+            for idx, setp, scale in ((PO4, p.pbr_p_set, 1e6), (SO4, p.pbr_s_set, 1e6),
+                                     (POT, p.pbr_k_set, 1e6), (FE, p.pbr_fe_set, 1e6),
+                                     (NI, p.pbr_ni_ug_set, 1e9), (CO, p.pbr_co_ug_set, 1e9),
+                                     (MO, p.pbr_mo_ug_set, 1e9)):
+                want = setp * p.pbr_vol_L / scale
+                short = want - self.pbr.c[idx]
+                if short > 0:
+                    take = min(short, self.rec.c[idx] * p.dosing_recover)
+                    if take > 0:
+                        self.rec.c[idx] -= take
+                        self.pbr.c[idx] += take
+                        moved += take
+            if moved > 0:
+                self.cum["nutrients_dosed"] += moved
+                e["dose"] = moved * p.dosing_kWh_per_kg
         o2_org = 0.0
         if fv > 0:
             f = self.rec.take(fv)
@@ -812,6 +1112,9 @@ class System:
             for k in (VFA,) + VSD_POOLS + CH4P_POOLS:
                 f[k] = 0
             n_min = f[ORGN]; f[ORGN] = 0; f[TAN] += n_min
+            # the same oxidation frees the organic P and S the solids were holding
+            f[PO4] += f[ORGP]; f[ORGP] = 0
+            f[SO4] += f[ORGS]; f[ORGS] = 0
             self.pbr.add(f)
         # membrane extraction of excess water back to the water store
         if self.pbr.vol > p.pbr_vol_L:
@@ -827,7 +1130,7 @@ class System:
                 s[idx] = self.pbr.c[idx]; self.pbr.c[idx] = 0
             self.ad_feed_queue += s
         # salt blowdown through brine processor
-        tds = self.pbr.c[SALT] * 1000 / max(self.pbr.vol, 1e-9)
+        tds = dissolved_kg(self.pbr.c) * 1000 / max(self.pbr.vol, 1e-9)
         if tds > p.tds_max:
             vb = self.pbr.vol * (tds - p.tds_max) / tds
             br = self.pbr.take(vb)
@@ -835,7 +1138,13 @@ class System:
             self.cum["brine_water_lost"] += br[W] * (1 - p.brine_recovery)
             self.cum["brine_salt"] += br[SALT]
             e["memb"] += br[W] * p.brine_recovery / 1000 * p.membrane_kWh_per_m3 * 3
+            # the blowdown that purges the sodium also takes the nutrients with it
             self.cum["n_lost"] += br[UREA] + br[TAN] + br[NO3]
+            self.cum["na_purged"] += br[NA]; self.cum["na_lost"] += br[NA]
+            self.cum["p_lost"] += p_total(br); self.cum["k_lost"] += br[POT]
+            self.cum["s_lost"] += s_total(br)
+            for idx, nm in zip(METALS, METAL_NAMES):
+                self.cum[f"{nm}_lost"] += br[idx]
 
         # 6. gases ----------------------------------------------------------------
         crew_o2 = p.crew * self.o2_h[hod]
@@ -890,7 +1199,7 @@ class System:
             self.cum["biomass"], self.cum["food_eaten"], self.cum["overflow"], self.cum["urine_overflow"],
             self.cn_prev, self.cum_ch4p["feces"], self.cum_ch4p["algae"], self.cum_ch4p["cellulose"],
             self.cum_ch4p["pha"], self.cum["cons_ad_kg"], self.cum["cons_pyro_kg"], self.cum["char_cons"],
-            e["shred"], self.cum["te_kg"],
+            e["shred"], e["dose"], self.cum["te_kg"],
         ))
 
 
@@ -907,7 +1216,7 @@ LOG_COLS = ["day", "urine", "nit_0", "nit_1", "ad1_0", "ad1_1", "ad2_0", "ad2_1"
             "cum_ch4_m3", "cum_o2_algae_kg", "cum_o2_demand_kg", "cum_o2_deficit_kg",
             "cum_biomass_kg", "cum_food_eaten_kg", "cum_overflow_L", "cum_urine_overflow_L",
             "ad_feed_cn", "cum_ch4p_feces", "cum_ch4p_algae", "cum_ch4p_cellulose", "cum_ch4p_pha",
-            "cum_cons_ad_kg", "cum_cons_pyro_kg", "cum_char_cons_kg", "kW_shred", "cum_te_kg"]
+            "cum_cons_ad_kg", "cum_cons_pyro_kg", "cum_char_cons_kg", "kW_shred", "kW_nutrient_dosing", "cum_te_kg"]
 
 
 # ---------------------------------------------------------------------------
@@ -984,6 +1293,44 @@ def summarize(p: Params, s: System, df: pd.DataFrame) -> dict:
         n_lost_g_d=s.cum["n_lost"] / p.days * 1000,
         fert_L_d=s.cum["fert_L"] / p.days,
         fert_N_g_d=s.cum["fert_N"] / p.days * 1000,
+        # ---- elemental chemistry ----
+        fert_P_g_d=s.cum["fert_P"] / p.days * 1000,
+        fert_K_g_d=s.cum["fert_K"] / p.days * 1000,
+        fert_NPK=f'{s.cum["fert_N"] / p.days * 1000:.0f}-{s.cum["fert_P"] / p.days * 1000:.0f}'
+                 f'-{s.cum["fert_K"] / p.days * 1000:.0f}',
+        # concentrations in the algae tank, mg/L
+        pbr_P_mg_L=float(s.pbr.c[PO4]) * 1e6 / max(s.pbr.vol, 1e-9),
+        pbr_K_mg_L=float(s.pbr.c[POT]) * 1e6 / max(s.pbr.vol, 1e-9),
+        pbr_S_mg_L=float(s.pbr.c[SO4]) * 1e6 / max(s.pbr.vol, 1e-9),
+        pbr_Na_mg_L=float(s.pbr.c[NA]) * 1e6 / max(s.pbr.vol, 1e-9),
+        pbr_Fe_mg_L=float(s.pbr.c[FE]) * 1e6 / max(s.pbr.vol, 1e-9),
+        pbr_Mo_ug_L=float(s.pbr.c[MO]) * 1e9 / max(s.pbr.vol, 1e-9),
+        pbr_tds_g_L=dissolved_kg(s.pbr.c) * 1000 / max(s.pbr.vol, 1e-9),
+        # concentrations in the recombined liquor, mg/L
+        rec_P_mg_L=float(s.rec.c[PO4]) * 1e6 / max(s.rec.vol, 1e-9),
+        rec_K_mg_L=float(s.rec.c[POT]) * 1e6 / max(s.rec.vol, 1e-9),
+        rec_Na_mg_L=float(s.rec.c[NA]) * 1e6 / max(s.rec.vol, 1e-9),
+        # sulfur
+        s_in_g_d=s.cum["s_excreted"] / p.days * 1000,
+        s_reduced_g_d=s.cum["s_reduced"] / p.days * 1000,
+        ch4_lost_to_srb_m3_d=s.cum["ch4_lost_to_srb"] / p.days,
+        h2s_biogas_ppm=float(np.mean(s._h2s_ppm)) if s._h2s_ppm else 0.0,
+        h2s_needs_scrubber=bool(s._h2s_ppm and np.mean(s._h2s_ppm) > p.sofc_h2s_limit_ppm),
+        ad2_sulfide_mg_L=float(np.mean([v.c[SULF] * 1e6 / max(v.vol, 1e-9) for v in s.ad2.vessels()])),
+        ad2_free_h2s_mg_L=float(np.mean([v.c[SULF] * s._h2s_f * 34 / 32 * 1e6 / max(v.vol, 1e-9)
+                                         for v in s.ad2.vessels()])),
+        # trace metals: bioavailable concentration in the second digester stage
+        **{f"ad2_{nm}_mg_L": float(np.mean([s.metal_free(v.c, v.vol)[nm] for v in s.ad2.vessels()]))
+           for nm in ("fe", "ni", "co")},
+        metal_limit_factor=float(np.mean([s.metal_limit(v) for v in s.ad2.vessels()])),
+        # what the loop could not supply and a mission would have to carry, g/day
+        **{f"{el}_supplement_g_d": s.cum[f"{el}_supplement"] / p.days * 1000
+           for el in ("p", "k", "s", "fe", "ni", "co", "mo")},
+        **{f"{el}_lost_g_d": s.cum[f"{el}_lost"] / p.days * 1000 for el in ("p", "k", "s", "na")},
+        na_purged_g_d=s.cum["na_purged"] / p.days * 1000,
+        nutrients_dosed_g_d=s.cum["nutrients_dosed"] / p.days * 1000,
+        reinoculated_kg=s.cum["reinoculated"],
+        nutrient_headroom=getattr(s, "nutrient_headroom", {}),
         fert_solid_g_d=s.cum["fert_solid"] / p.days * 1000,
         fert_water_lost_L_d=s.cum["fert_water_lost"] / p.days,
         sludge_kg_d=s.cum["sludge"] / p.days,
@@ -1054,6 +1401,39 @@ def n_inventory(s: System) -> float:
     inv += n_total(s.ad_feed_queue) + n_total(s.inbox_urine) + n_total(s.inbox_feces)
     inv += (s.biomass + s.food) * s.sp["n_frac"]
     return inv
+
+
+ELEMENTS = {"p": (p_total, "algae_p_frac"), "k": (lambda c: float(c[POT]), "algae_k_frac"),
+            "s": (s_total, "algae_s_frac"), "na": (lambda c: float(c[NA]), None)}
+EL_GET = dict(ELEMENTS, **{nm: (lambda c, i=i: float(c[i]), f"algae_{nm}_frac")
+                           for i, nm in zip(METALS, METAL_NAMES)})
+
+
+def element_inventory(s: System, tot) -> float:
+    """Total mass of one element held anywhere in the plant."""
+    vs = [s.urine, s.rec, s.feed_buf, s.pbr] + s.nit.vessels() + s.ad1.vessels() + s.ad2.vessels()
+    return (sum(tot(v.c) for v in vs) + tot(s.ad_feed_queue)
+            + tot(s.inbox_urine) + tot(s.inbox_feces))
+
+
+def element_audit(s: System) -> dict:
+    """Close the books on every element the plant tracks. What started here, plus what the crew
+    excreted, must still be here, or have been eaten, exported, lost or overflowed."""
+    out, c = {}, s.cum
+    for el, (tot, frac) in EL_GET.items():
+        inv = element_inventory(s, tot)
+        if frac is not None:                       # the standing algae crop holds some as well
+            inv += (s.biomass + s.food) * getattr(s.p, frac)
+        lhs = s.start_inv[el] + c[f"{el}_excreted"] + c[f"{el}_supplement"]
+        rhs = (inv + c.get(f"{el}_eaten", 0.0) + c.get(f"{el}_exported", 0.0)
+               + c[f"{el}_lost"] + c[f"{el}_overflow"])
+        if el in ("p", "k"):                       # P and K leave as named fertilizer
+            rhs += c[f"fert_{el.upper()}"]
+        if el == "s":
+            rhs += c["h2s_gas_S"]                  # sulfur that left in the biogas
+        out[f"{el}_error_frac"] = (lhs - rhs) / max(lhs, 1e-12)
+        out[f"{el}_in_kg"] = lhs
+    return out
 
 
 def n_audit(s: System, n0: float) -> dict:
