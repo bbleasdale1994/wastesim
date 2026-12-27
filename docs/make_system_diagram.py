@@ -1,27 +1,41 @@
+"""M.A.R.S. system diagram. Shapes are registered by name; arrows connect edge
+anchors, so an endpoint can only land on the centre of an edge (or an explicit
+offset along it). check() then verifies the geometry before the file is written."""
 W, H = 2560, 1440
 INK, MUT, LINE = "#1d1b31", "#6b6880", "#d9d5e6"
 C = dict(urine="#eb6834", nitr="#eda100", feed="#e34948", dig="#6250d6", water="#2a78d6",
          gas="#1baf7a", solid="#6f6b7d", algae="#108a63", crop="#1f9d3f", o2="#2a78d6",
          co2="#9b97a8")
-o = []; A = o.append
+o, R, ARROWS, LABELS = [], {}, [], []
+A = o.append
 
-def box(x, y, w, h, title, lines=(), ac=INK, fill="#ffffff", ts=26):
+# ---------------------------------------------------------------- shapes ----
+def box(name, x, y, w, h, title, lines=(), ac=INK, fill="#ffffff", ts=26):
+    R[name] = (x, y, w, h)
     A(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="15" fill="{fill}" stroke="{ac}" stroke-width="3"/>')
     A(f'<text x="{x+w/2}" y="{y+36}" text-anchor="middle" font-size="{ts}" font-weight="700" fill="{INK}">{title}</text>')
     for i, l in enumerate(lines):
         A(f'<text x="{x+w/2}" y="{y+64+i*24}" text-anchor="middle" font-size="19" fill="{MUT}">{l}</text>')
 
-def pill(cx, cy, rx, ry, t, sub, ac):
+def pill(name, cx, cy, rx, ry, t, sub, ac):
+    R[name] = (cx-rx, cy-ry, 2*rx, 2*ry)
     A(f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="#ffffff" stroke="{ac}" stroke-width="3.5"/>')
     A(f'<text x="{cx}" y="{cy-2}" text-anchor="middle" font-size="26" font-weight="700" fill="{ac}">{t}</text>')
     A(f'<text x="{cx}" y="{cy+24}" text-anchor="middle" font-size="18" fill="{MUT}">{sub}</text>')
 
-def ar(pts, c, lab=None, lx=0, ly=0, dash=None, an="middle"):
+# anchors: centre of an edge, or an offset along it
+def L(n, dy=0): x, y, w, h = R[n]; return (x, y + h/2 + dy)
+def Rt(n, dy=0): x, y, w, h = R[n]; return (x + w, y + h/2 + dy)
+def T(n, dx=0): x, y, w, h = R[n]; return (x + w/2 + dx, y)
+def B(n, dx=0): x, y, w, h = R[n]; return (x + w/2 + dx, y + h)
+
+def ar(pts, c, lab=None, lx=0, ly=0, an="middle", fs=19):
+    ARROWS.append(pts)
     d = f'M {pts[0][0]} {pts[0][1]} ' + ' '.join(f'L {p[0]} {p[1]}' for p in pts[1:])
-    da = f' stroke-dasharray="{dash}"' if dash else ''
-    A(f'<path d="{d}" fill="none" stroke="{c}" stroke-width="4"{da} marker-end="url(#m{c[1:]})" stroke-linejoin="round"/>')
+    A(f'<path d="{d}" fill="none" stroke="{c}" stroke-width="4" marker-end="url(#m{c[1:]})" stroke-linejoin="round"/>')
     if lab:
-        A(f'<text x="{lx}" y="{ly}" text-anchor="{an}" font-size="19" font-weight="600" fill="{c}">{lab}</text>')
+        LABELS.append((lab, lx, ly, an, fs))
+        A(f'<text x="{lx}" y="{ly}" text-anchor="{an}" font-size="{fs}" font-weight="600" fill="{c}">{lab}</text>')
 
 A(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="Calibri, Arial, sans-serif">')
 A('<defs>')
@@ -31,101 +45,89 @@ for c in set(C.values()) | {INK}:
 A('</defs>')
 A(f'<rect width="{W}" height="{H}" fill="#fcfbff"/>')
 
-# ---------------- cabin air -------------------------------------------------
+# ---------------------------------------------------------------- boxes -----
+R["cabin"] = (120, 38, 2390, 76)
 A(f'<rect x="120" y="38" width="2390" height="76" rx="22" fill="#eef4fd" stroke="{C["o2"]}" stroke-width="3"/>')
-A(f'<text x="330" y="86" font-size="30" font-weight="700" fill="{INK}">CABIN AIR</text>')
-A(f'<text x="530" y="85" font-size="20" fill="{MUT}">shared O\u2082 and CO\u2082 \u2014 the crew breathe it; the algae and the crops refresh it</text>')
+A(f'<text x="168" y="86" font-size="30" font-weight="700" fill="{INK}">CABIN AIR</text>')
+A(f'<text x="370" y="85" font-size="20" fill="{MUT}">shared O\u2082 and CO\u2082 \u2014 the crew breathe it; the algae and the crops refresh it</text>')
 
-# ---------------- crew ------------------------------------------------------
-box(60, 470, 200, 240, "CREW \u00d7 10", ("250-day", "mission"), INK, "#f4f2fb")
-ar([(160, 114), (160, 470)], C["o2"]); ar([(212, 470), (212, 114)], C["co2"])
-A(f'<text x="128" y="300" text-anchor="end" font-size="19" font-weight="600" fill="{C["o2"]}">O\u2082 in</text>')
-A(f'<text x="244" y="300" font-size="19" font-weight="600" fill="{C["co2"]}">CO\u2082 out</text>')
-
-# ---------------- urine line (band 1, y=170) --------------------------------
-box(330, 170, 250, 130, "URINE HOLD", ("collection buffer", "15.6 kg/day"), C["urine"])
-box(650, 170, 260, 130, "NITRIFICATION", ("dual batch tanks", "bacteria: NH\u2084\u207a \u2192 NO\u2083\u207b"), C["nitr"])
-box(980, 170, 240, 130, "NH\u2083 STRIPPER", ("membrane", "contactor"), C["nitr"])
-ar([(260, 520), (300, 520), (300, 235), (330, 235)], C["urine"], "urine", 300, 150)
-ar([(580, 235), (650, 235)], C["urine"])
-ar([(910, 235), (980, 235)], C["nitr"], "nitrified urine", 945, 155)
-
-# ---------------- feces / digestion (band 2, y=400) -------------------------
-box(330, 400, 250, 140, "FEED PREP", ("feces, paper, wipes,", "PHA + dilution water"), C["feed"])
-box(650, 400, 260, 140, "ACID STAGE", ("AD1 \u00b7 dual batch", "solids \u2192 fatty acids"), C["feed"])
-box(980, 400, 240, 140, "METHANE STAGE", ("AD2 \u00b7 dual \u00b7 35 \u00b0C", "acids \u2192 methane"), C["gas"])
-box(1290, 400, 230, 140, "DEWATER", ("centrifuge", "liquid : cake"), C["solid"])
-ar([(260, 620), (300, 620), (300, 470), (330, 470)], C["feed"], "feces + trash", 300, 690)
-ar([(580, 470), (650, 470)], C["feed"]); ar([(910, 470), (980, 470)], C["feed"])
-ar([(1220, 470), (1290, 470)], C["dig"])
-
-# ---------------- pyrolysis + char ------------------------------------------
-box(980, 660, 240, 130, "PYROLYSIS", ("~550 \u00b0C oven", "cake \u2192 biochar"), C["solid"])
-ar([(1405, 540), (1405, 590), (1100, 590), (1100, 660)], C["solid"], "cake", 1250, 578)
-ar([(980, 725), (900, 725), (900, 540)], C["solid"], "char back to AD2", 880, 660, an="end")
-pill(1430, 725, 112, 56, "0.3 kg/d", "surplus biochar", C["solid"])
-ar([(1220, 725), (1318, 725)], C["solid"])
-
-# ---------------- gas handling ----------------------------------------------
-box(1290, 170, 270, 130, "GAS SPLIT +", ("compressor \u00b7 CH\u2084 to store,", "CO\u2082 back to the plants"), C["gas"])
-ar([(1100, 400), (1100, 345), (1425, 345), (1425, 300)], C["gas"], "biogas", 1240, 334)
-pill(1800, 112, 118, 56, "2.3 m\u00b3/d", "methane store", C["gas"])
-ar([(1560, 212), (1682, 212), (1682, 112)], C["gas"])
-
-# ---------------- recombine + pasteurize (hub) ------------------------------
-box(1620, 390, 260, 160, "RECOMBINE", ("nutrient blend:", "nitrate + digestate", "+ water membrane"), C["dig"])
-ar([(1220, 235), (1585, 235), (1585, 420), (1620, 420)], C["nitr"])
-ar([(1520, 470), (1620, 470)], C["dig"], "digestate", 1570, 448)
-box(1620, 610, 260, 120, "PASTEURIZE", ("70 \u00b0C", "kills pathogens"), C["dig"])
-ar([(1750, 550), (1750, 610)], C["dig"])
-
-# ---------------- algae branch ----------------------------------------------
-box(1960, 560, 270, 250, "ALGAE REACTOR", ("Chlorella \u00b7 9 tubes", "12 in \u00d7 2.4 m",
+box("crew", 60, 470, 200, 240, "CREW \u00d7 10", ("250-day", "mission"), INK, "#f4f2fb")
+box("urine", 330, 170, 250, 130, "URINE HOLD", ("collection buffer", "15.6 kg/day"), C["urine"])
+box("nitr", 650, 170, 260, 130, "NITRIFICATION", ("dual batch tanks", "bacteria: NH\u2084\u207a \u2192 NO\u2083\u207b"), C["nitr"])
+box("strip", 980, 170, 240, 130, "NH\u2083 STRIPPER", ("membrane", "contactor"), C["nitr"])
+box("gas", 1290, 170, 270, 130, "GAS SPLIT +", ("compressor \u00b7 CH\u2084 out,", "CO\u2082 back to the plants"), C["gas"])
+pill("ch4", 1730, 235, 115, 52, "2.3 m\u00b3/d", "methane store", C["gas"])
+box("feed", 330, 400, 250, 140, "FEED PREP", ("feces, paper, wipes,", "PHA + dilution water"), C["feed"])
+box("ad1", 650, 400, 260, 140, "ACID STAGE", ("AD1 \u00b7 dual batch", "solids \u2192 fatty acids"), C["feed"])
+box("ad2", 980, 400, 240, 140, "METHANE STAGE", ("AD2 \u00b7 dual \u00b7 35 \u00b0C", "acids \u2192 methane"), C["gas"])
+box("dewat", 1290, 400, 230, 140, "DEWATER", ("centrifuge", "liquid : cake"), C["solid"])
+box("pyro", 980, 660, 240, 130, "PYROLYSIS", ("~550 \u00b0C oven", "cake \u2192 biochar"), C["solid"])
+pill("char", 1430, 725, 112, 56, "0.3 kg/d", "surplus biochar", C["solid"])
+box("recomb", 1620, 390, 260, 160, "RECOMBINE", ("nutrient blend:", "nitrate + digestate", "+ water membrane"), C["dig"])
+box("past", 1620, 625, 260, 120, "PASTEURIZE", ("70 \u00b0C", "kills pathogens"), C["dig"])
+box("water", 1620, 800, 260, 130, "WATER RESERVE", ("1,756 L internal loop", "+ water from dryers"), C["water"])
+pill("wpill", 1430, 865, 112, 56, "~9 L/d", "purified water", C["water"])
+box("fert", 1620, 1000, 260, 120, "FERTILIZER", ("dries surplus", "nutrients + salts"), C["dig"])
+pill("npk", 1430, 1060, 112, 56, "0.66 kg/d", "N-P-K salts", C["dig"])
+box("algae", 1960, 560, 270, 250, "ALGAE REACTOR", ("Chlorella \u00b7 9 tubes", "12 in \u00d7 2.4 m",
     "55 thin LED rods/tube", "1,406 L \u00b7 41.6 kW LED"), C["algae"])
-ar([(1880, 650), (1960, 650)], C["dig"], "feed", 1918, 630)
-ar([(2095, 560), (2095, 116)], C["o2"], "O\u2082 5.2 kg/day", 2112, 400, an="start")
-ar([(2270, 116), (2270, 700), (2230, 700)], C["co2"], "CO\u2082", 2296, 400, an="start")
-box(2300, 560, 200, 110, "HARVEST", ("centrifuge", "keeps 1 g/L"), C["algae"])
-ar([(2230, 615), (2300, 615)], C["algae"])
-box(2300, 700, 200, 110, "FOOD DRYER", ("paste \u2192", "dry powder"), C["algae"])
-ar([(2400, 670), (2400, 700)], C["algae"])
-pill(2400, 905, 108, 54, "0.4 kg/d", "algae powder", C["algae"])
-ar([(2400, 810), (2400, 849)], C["algae"])
+box("harv", 2300, 560, 200, 110, "HARVEST", ("centrifuge", "keeps 1 g/L"), C["algae"])
+box("dryer", 2300, 700, 200, 110, "FOOD DRYER", ("paste \u2192", "dry powder"), C["algae"])
+pill("algp", 2400, 905, 108, 54, "0.4 kg/d", "algae powder", C["algae"])
+box("food", 1280, 1285, 320, 115, "CREW FOOD", ("algae powder +", "salad, fruit, tubers, grain"), C["crop"])
 
-# ---------------- hydroponic crops -------------------------------------------
-A(f'<rect x="1960" y="1000" width="540" height="270" rx="18" fill="#f1fbf3" stroke="{C["crop"]}" stroke-width="4"/>')
-A(f'<text x="2230" y="1046" text-anchor="middle" font-size="30" font-weight="700" fill="{INK}">HYDROPONIC CROPS</text>')
-A(f'<text x="2230" y="1076" text-anchor="middle" font-size="19" fill="{MUT}">stacked racks, LED lit \u00b7 fed from the recombined liquor</text>')
+# crops panel
+R["crops"] = (2000, 1000, 500, 270)
+A(f'<rect x="2000" y="1000" width="500" height="270" rx="18" fill="#f1fbf3" stroke="{C["crop"]}" stroke-width="4"/>')
+A(f'<text x="2250" y="1046" text-anchor="middle" font-size="30" font-weight="700" fill="{INK}">HYDROPONIC CROPS</text>')
+A(f'<text x="2250" y="1076" text-anchor="middle" font-size="19" fill="{MUT}">stacked racks, LED lit \u00b7 fed from the recombined liquor</text>')
 for i, (nm, sub) in enumerate([("NFT film", "grain, leaves"), ("Deep water", "legume, fruit"), ("Deep bed", "tubers")]):
-    bx = 1990 + i * 172
-    A(f'<rect x="{bx}" y="1098" width="156" height="78" rx="12" fill="#ffffff" stroke="{C["crop"]}" stroke-width="2.5"/>')
-    A(f'<text x="{bx+78}" y="1129" text-anchor="middle" font-size="21" font-weight="700" fill="{INK}">{nm}</text>')
-    A(f'<text x="{bx+78}" y="1155" text-anchor="middle" font-size="17" fill="{MUT}">{sub}</text>')
-A(f'<text x="2230" y="1210" text-anchor="middle" font-size="20" fill="{MUT}">ship: 30 m\u00b2 of canopy on 6.3 m\u00b2 of floor</text>')
-A(f'<text x="2230" y="1242" text-anchor="middle" font-size="20" fill="{MUT}">Moon: 67 m\u00b2 per person, all of the food</text>')
-ar([(1880, 700), (1920, 700), (1920, 1050), (1960, 1050)], C["dig"], "nutrient solution", 1908, 985, an="end")
-ar([(2010, 1000), (2010, 975), (1890, 975), (1890, 116)], C["o2"], "O\u2082", 1872, 300, an="end")
-ar([(2535, 116), (2535, 1120), (2500, 1120)], C["co2"], "CO\u2082", 2512, 300, an="end")
+    bx = 2016 + i * 162
+    A(f'<rect x="{bx}" y="1098" width="148" height="78" rx="12" fill="#ffffff" stroke="{C["crop"]}" stroke-width="2.5"/>')
+    A(f'<text x="{bx+74}" y="1129" text-anchor="middle" font-size="21" font-weight="700" fill="{INK}">{nm}</text>')
+    A(f'<text x="{bx+74}" y="1155" text-anchor="middle" font-size="17" fill="{MUT}">{sub}</text>')
+A(f'<text x="2250" y="1210" text-anchor="middle" font-size="20" fill="{MUT}">ship: 30 m\u00b2 of canopy on 6.3 m\u00b2 of floor</text>')
+A(f'<text x="2250" y="1242" text-anchor="middle" font-size="20" fill="{MUT}">Moon: 67 m\u00b2 per person, all of the food</text>')
 
-# ---------------- food to the crew -------------------------------------------
-box(1280, 1285, 320, 115, "CREW FOOD", ("algae powder +", "salad, fruit, tubers, grain"), C["crop"])
-ar([(2292, 905), (1950, 905), (1950, 1278), (1700, 1278), (1700, 1348), (1600, 1348)], C["algae"])
-ar([(1960, 1150), (1680, 1150), (1680, 1328), (1600, 1328)], C["crop"], "edible harvest", 1830, 1138)
-ar([(1280, 1348), (160, 1348), (160, 710)], C["crop"], "to the crew", 700, 1328)
-ar([(2050, 1270), (2050, 1422), (1240, 1422), (1240, 635), (455, 635), (455, 540)], C["feed"],
-   "inedible stalks and leaves \u2192 digesters", 1660, 1410)
+# ---------------------------------------------------------------- arrows ----
+ar([(135, 114), (135, 470)], C["o2"], "O\u2082 in", 103, 300, "end")
+ar([(185, 470), (185, 114)], C["co2"], "CO\u2082 out", 217, 300, "start")
+ar([Rt("crew", -60), (295, 530), (295, 235), L("urine")], C["urine"], "urine", 318, 150, "start")
+ar([Rt("crew", 60), (310, 650), (310, 470), L("feed")], C["feed"], "feces + trash", 272, 690, "start")
+ar([Rt("urine"), L("nitr")], C["urine"])
+ar([Rt("nitr"), L("strip")], C["nitr"], "nitrified urine", 945, 152)
+ar([Rt("strip"), (1245, 235), (1245, 140), (1585, 140), (1585, 470), L("recomb")], C["nitr"])
+ar([Rt("feed"), L("ad1")], C["feed"])
+ar([Rt("ad1"), L("ad2")], C["feed"])
+ar([Rt("ad2"), L("dewat")], C["dig"])
+ar([Rt("dewat"), L("recomb")], C["dig"], "digestate", 1570, 448)
+ar([T("ad2"), (1100, 345), (1425, 345), B("gas")], C["gas"], "biogas", 1240, 334)
+ar([Rt("gas"), L("ch4")], C["gas"])
+ar([B("dewat"), (1405, 590), (1100, 590), T("pyro")], C["solid"], "cake", 1252, 578)
+ar([L("pyro"), (780, 725), B("ad1")], C["solid"], "char back to AD2", 958, 660, "end")
+ar([Rt("pyro"), L("char")], C["solid"])
+ar([B("recomb"), T("past")], C["dig"])
+ar([Rt("past"), L("algae")], C["dig"])
+ar([B("past"), T("water")], C["water"])
+ar([L("water"), Rt("wpill")], C["water"])
+ar([B("water"), T("fert")], C["dig"])
+ar([L("fert"), Rt("npk")], C["dig"])
+ar([T("algae"), (2095, 114)], C["o2"], "O\u2082 5.2 kg/day", 2112, 400, "start")
+ar([(2270, 114), (2270, 685), Rt("algae")], C["co2"], "CO\u2082", 2296, 400, "start")
+ar([Rt("algae", -70), L("harv")], C["algae"])
+ar([B("harv"), T("dryer")], C["algae"])
+ar([B("dryer"), T("algp")], C["algae"])
+ar([Rt("recomb"), (1940, 470), (1940, 1135), L("crops")], C["dig"], "nutrient solution", 1928, 985, "end")
+ar([T("crops"), (2250, 975), (1905, 975), (1905, 114)], C["o2"], "O\u2082", 1872, 300, "end")
+ar([(2535, 114), (2535, 1135), Rt("crops")], C["co2"], "CO\u2082", 2512, 300, "end")
+ar([L("algp"), (1970, 905), (1970, 1240), (1440, 1240), T("food")], C["algae"])
+ar([B("crops", -170), (2080, 1342), Rt("food")], C["crop"], "edible harvest", 2070, 1318, "end")
+ar([L("food"), (160, 1342), B("crew")], C["crop"], "to the crew", 700, 1322)
+ar([B("crops", 170), (2420, 1422), (1240, 1422), (1240, 635), (455, 635), B("feed")], C["feed"],
+   "inedible stalks and leaves \u2192 digesters", 1860, 1410)
 
-# ---------------- water + fertilizer ------------------------------------------
-box(1620, 800, 260, 130, "WATER RESERVE", ("1,756 L internal loop", "+ water from dryers"), C["water"])
-ar([(1750, 730), (1750, 800)], C["water"])
-pill(1430, 865, 112, 56, "~9 L/d", "purified water", C["water"])
-ar([(1620, 865), (1542, 865)], C["water"])
-box(1620, 1000, 260, 120, "FERTILIZER", ("dries surplus", "nutrients + salts"), C["dig"])
-ar([(1750, 930), (1750, 1000)], C["dig"])
-pill(1430, 1060, 112, 56, "0.66 kg/d", "N-P-K salts", C["dig"])
-ar([(1620, 1060), (1542, 1060)], C["dig"])
-
-# ---------------- legend -------------------------------------------------------
+# ---------------------------------------------------------------- legend ----
+R["legend"] = (330, 880, 850, 330)
 A(f'<rect x="330" y="880" width="850" height="330" rx="16" fill="#ffffff" stroke="{LINE}" stroke-width="2.5"/>')
 A(f'<text x="372" y="925" font-size="24" font-weight="700" fill="{INK}">STREAMS</text>')
 leg = [("urine", "urine"), ("nitrified urine", "nitr"), ("digester feed / residue", "feed"),
@@ -138,5 +140,44 @@ for i, (lab, k) in enumerate(leg):
     A(f'<text x="{cx+66}" y="{cy+7}" font-size="20" fill="{INK}">{lab}</text>')
 A(f'<text x="372" y="1185" font-size="19" font-style="italic" fill="{MUT}">Figures: 10 crew, steady state. The lunar colony runs the same loop with the greenhouse enlarged to feed everyone.</text>')
 A('</svg>')
+
+# ---------------------------------------------------------------- checks ----
+def check():
+    bad = []
+    names = list(R)
+    def inside(p, r, pad=0):
+        x, y, w, h = r
+        return x + pad < p[0] < x + w - pad and y + pad < p[1] < y + h - pad
+    for i, a in enumerate(names):
+        for b in names[i+1:]:
+            ax, ay, aw, ah = R[a]; bx, by, bw, bh = R[b]
+            if ax < bx + bw and bx < ax + aw and ay < by + bh and by < ay + ah:
+                bad.append(f"shapes overlap: {a} / {b}")
+    for pts in ARROWS:
+        ends = {pts[0], pts[-1]}
+        for s, e in zip(pts, pts[1:]):
+            for t in range(1, 40):
+                p = (s[0] + (e[0]-s[0])*t/40, s[1] + (e[1]-s[1])*t/40)
+                for n, r in R.items():
+                    if inside(p, r, 4) and not any(inside(q, r, -6) or
+                            (r[0]-6 <= q[0] <= r[0]+r[2]+6 and r[1]-6 <= q[1] <= r[1]+r[3]+6) for q in ends):
+                        bad.append(f"arrow {pts[0]}->{pts[-1]} crosses {n}")
+                        break
+                else:
+                    continue
+                break
+    for lab, lx, ly, an, fs in LABELS:
+        wdt = 0.52 * fs * len(lab)
+        x0 = {"middle": lx - wdt/2, "start": lx, "end": lx - wdt}[an]
+        lb = (x0, ly - fs, wdt, fs * 1.25)
+        for n, r in R.items():
+            if lb[0] < r[0]+r[2] and r[0] < lb[0]+lb[2] and lb[1] < r[1]+r[3] and r[1] < lb[1]+lb[3]:
+                bad.append(f"label '{lab}' overlaps {n}")
+    seen = set()
+    return [b for b in bad if not (b in seen or seen.add(b))]
+
+problems = check()
 open('/home/claude/diagram/system_diagram.svg', 'w').write('\n'.join(o))
-print("svg written")
+print(f"{len(problems)} problems")
+for p in problems:
+    print("  -", p)
