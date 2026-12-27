@@ -1,4 +1,6 @@
-# Lunar colony simulator (Shackleton rim)
+# M.A.R.S. — Lunar Colony (Shackleton rim)
+
+Microbial Assisted Recycling System, lunar variant.
 
 A version of the closed-loop waste sim for large lunar colonies. One **module** (default 100 people)
 is simulated hour by hour for two years; the colony is that module times the number of modules.

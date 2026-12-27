@@ -1,5 +1,5 @@
 """
-Lunar colony simulator - Streamlit app
+M.A.R.S. (Microbial Assisted Recycling System) - lunar colony variant, Streamlit app
 Run locally from the repository root:  streamlit run lunar/lunar_app.py
 One module of the colony is simulated hour by hour (crops, waste loop, algae, power); the colony is that
 module times the number of modules. See lunar/README_LUNAR.md for the model and its sources.
@@ -21,7 +21,7 @@ from app_core import DEFAULTS, DEFAULT_DIR, key, run_settings, est_seconds, load
 from colony import summary_rows                                                            # noqa: E402
 from crops import DEFAULT_DIET, DEFAULT_VEG_G_FRESH                                        # noqa: E402
 
-st.set_page_config(page_title="Lunar Colony Sim", layout="wide")
+st.set_page_config(page_title="M.A.R.S. Lunar Colony", layout="wide")
 C = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 NICE = {"wheat": "Wheat", "white_potato": "Potato", "sweet_potato": "Sweet potato", "rice": "Rice",
         "soybean": "Soybean", "peanut": "Peanut", "dry_bean": "Dry bean", "lettuce": "Lettuce", "tomato": "Tomato"}
@@ -43,7 +43,8 @@ def default_run():
 # ---------------------------------------------------------------------------
 # Sidebar
 # ---------------------------------------------------------------------------
-st.markdown("#### Lunar colony simulator · Shackleton rim")
+st.markdown("#### M.A.R.S. · Lunar Colony")
+st.markdown("##### Microbial Assisted Recycling System · Shackleton rim")
 st.caption("Crops, waste recycling, algae and power for a lunar colony. One module is simulated hour by hour "
            "for the run; the colony is that module times the number of modules. Results average the last "
            "simulated year.")
