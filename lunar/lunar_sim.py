@@ -70,8 +70,13 @@ def design_module(p: LunarParams) -> tuple[LunarParams, dict, PowerPlant]:
     sp = p.sp()
     alg_g = 40.0                                            # algae eaten g/CM-d (nucleic-acid cap)
     kcal_crops = (p.diet_kcal - alg_g * sp["kcal_per_g"]) * p.crop_food_frac
+    # size the canopy against the yield its growing system actually gives, so that
+    # picking regolith beds or a different hydroponic method changes the area needed
+    _yf = {c: yield_factor(c, p.grow_system, p.regolith_share)
+           for c in set(p.diet) | set(p.veg_g_fresh)}
     areas = dict(p.gh_area) if p.gh_area else size_areas(
-        crew, kcal_crops, p.diet, p.veg_g_fresh, p.gh_co2_ppm, p.area_margin, p.gh_ppf_scale)
+        crew, kcal_crops, p.diet, p.veg_g_fresh, p.gh_co2_ppm, p.area_margin, p.gh_ppf_scale,
+        yields=_yf)
     rd = residue_per_day(areas, p.gh_co2_ppm, p.gh_ppf_scale)
     # digester feed solids per day (dry kg) vs the reference (feces + consumables + recycled algae)
     cons = crew * (p.tp_kg_cmd + p.wipe_kg_cmd + p.pha_kg_cmd)

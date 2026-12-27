@@ -519,20 +519,31 @@ DEFAULT_DIET = {      # share of crop-supplied staple calories (est.; NASA/KSC-s
 DEFAULT_VEG_G_FRESH = {"lettuce": 50.0, "tomato": 100.0}     # g fresh per person per day (est.)
 
 
-def size_areas(crew, kcal_per_person, diet=None, veg=None, co2=1200.0, margin=0.10, ppf_scale=1.0):
-    """m2 of each crop to supply kcal_per_person (staples) plus fixed vegetable servings."""
+def size_areas(crew, kcal_per_person, diet=None, veg=None, co2=1200.0, margin=0.10, ppf_scale=1.0,
+               yields=None):
+    """m2 of each crop to supply kcal_per_person (staples) plus fixed vegetable servings.
+
+    `yields` maps a crop to the multiplier its growing system applies to the MEC
+    nominal yield (see yield_factor). Area is divided by it, so a regolith bed at
+    0.80 needs 25 % more canopy for the same harvest. Without this the growing
+    system would change what the plants produce but not how much room they are
+    given, and the shortfall would quietly eat the margin instead.
+    """
     diet = DEFAULT_DIET if diet is None else diet
     veg = DEFAULT_VEG_G_FRESH if veg is None else veg
+    yields = yields or {}
     tot = sum(diet.values())
     areas = {}
     for name, share in diet.items():
         c = CROPS[name]
         st = cycle_stats(name, co2, ppf=c["ppf"] * ppf_scale)
         kcal_m2_d = st["edible_g_m2_d"] * (1 - c["waste"]) * c["kcal"]
-        areas[name] = crew * kcal_per_person * share / tot / kcal_m2_d * (1 + margin)
+        areas[name] = (crew * kcal_per_person * share / tot / kcal_m2_d * (1 + margin)
+                       / max(yields.get(name, 1.0), 1e-6))
     for name, g_fresh in veg.items():
         c = CROPS[name]
         st = cycle_stats(name, co2, ppf=c["ppf"] * ppf_scale)
         g_dry = g_fresh * (1 - c["edible_water"])
-        areas[name] = crew * g_dry / (st["edible_g_m2_d"] * (1 - c["waste"])) * (1 + margin)
+        areas[name] = (crew * g_dry / (st["edible_g_m2_d"] * (1 - c["waste"])) * (1 + margin)
+                       / max(yields.get(name, 1.0), 1e-6))
     return areas

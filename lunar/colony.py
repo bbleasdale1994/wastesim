@@ -89,7 +89,18 @@ def summary_rows(out) -> list:
     c, m = out["colony"], out["module"]
     rows = [
         ("**Food**", "", ""),
-        ("Growing area", f"{c['growing_area_m2']:,.0f} m² ({c['growing_area_m2_per_person']:.0f} m²/person)", f"{m['gh_area_m2']:,.0f} m²"),
+        ("Growing area (canopy)", f"{c['growing_area_m2']:,.0f} m² ({c['growing_area_m2_per_person']:.0f} m²/person)", f"{m['gh_area_m2']:,.0f} m²"),
+        ("Floor it stands on",
+         f"{m['gh_floor_m2'] * c['modules']:,.0f} m² "
+         f"({m['gh_floor_m2'] * c['modules'] / c['people']:.0f} m²/person, "
+         f"{m['gh_tiers_effective']:.2f} tiers)",
+         f"{m['gh_floor_m2']:,.0f} m²"),
+        ("Growing volume", f"{m['gh_volume_m3'] * c['modules']:,.0f} m³",
+         f"{m['gh_volume_m3']:,.0f} m³"),
+        ("Greenhouse hardware: launched / made on site",
+         f"{m['mass_greenhouse_kg'] * c['modules'] / 1e6:,.1f} / "
+         f"{m['mass_greenhouse_local_kg'] * c['modules'] / 1e6:,.1f} kt",
+         f"{m['mass_greenhouse_kg'] / 1000:,.0f} / {m['mass_greenhouse_local_kg'] / 1000:,.0f} t"),
         ("Food grown here (share of calories)", f"{c['food_self_sufficiency']*100:.0f} %", ""),
         ("Edible crops / crop residue", f"{c['crop_food_t_d']:.1f} / {c['crop_residue_t_d']:.1f} t dry/day",
          f"{m['crop_edible_kg_d']:.0f} / {m['crop_inedible_kg_d']:.0f} kg/day"),

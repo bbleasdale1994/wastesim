@@ -25,8 +25,9 @@ python -m pytest tests -q                          # 23 tests, ~20 s
 | Diet | Crops sized to supply the BVAD 3,037 kcal/day (wheat-led menu), plus 40 g/day algae protein supplement. Shipped food covers the start-up gap. |
 | Crew | BVAD inputs, plus the extra fibre in a plant diet: unfermented fibre adds to feces; fermented fibre adds breath CO₂. |
 | Growing systems | Canopy is grown on stacked hydroponic racks, not flat beds. Five systems are modelled - NFT film channels (6 tiers), deep water culture (4), aeroponic mist (8), shallow substrate bed (2) and flat regolith beds (1) - each with its own tier pitch, standing solution, hardware mass, pump/aerator load and yield factor. Each crop is assigned the system it will actually crop in: grains and leaves to film channels, legumes and tomato to deep water culture, potatoes, sweet potatoes and peanuts to a deep bed. |
-| Floor vs canopy | Floor area is canopy divided by the number of tiers, and pressurised volume is floor x (tiers x pitch + headroom). Stacking is what makes the growing area affordable: 6,484 m² of canopy per 100-person module needs 2,248 m² of floor. |
-| Regolith beds | A set share of canopy (12 % by default) is flat field growing in processed regolith. The medium is made on site, so it launches almost nothing - 327 t of local mass per module against 244 t launched - but it is single-tier, uses 150 L/m² of water and yields about 20 % less. |
+| Floor vs canopy | Floor area is canopy divided by the number of tiers, and pressurised volume is floor x (tiers x pitch + headroom). Stacking is what makes the growing area affordable: 6,694 m² of canopy per 100-person module stands on 2,332 m² of floor. |
+| Regolith beds | A set share of canopy (12 % by default) is flat field growing in processed regolith. The medium is made on site, so it launches almost nothing - 337 t of local mass per module against 254 t launched - but it is single-tier, uses 150 L/m² of water and yields about 20 % less. |
+| Area follows yield | Canopy is sized against the yield the chosen system actually gives, not the MEC nominal, so a lower-yielding system asks for more room rather than quietly under-feeding the colony. Going from all-hydroponic to 40 % regolith raises canopy 8 % and more than doubles the floor, while food stays at 100 % of calories. |
 | Nutrients | Crops take N from a hydroponic solution topped up with recombined liquor (nitrified urine + digestate). |
 | Residue | Inedible biomass is shredded into the digesters. Its fast part (sugars, protein) joins the feces pool; its fibre joins the cellulose pool; lignin stays inert. |
 | Power | Fission + vertical solar + battery, dispatched hourly against a synthetic Shackleton-rim sunlight series. Grow lights and algae LEDs dim when power is short. |
@@ -36,12 +37,12 @@ python -m pytest tests -q                          # 23 tests, ~20 s
 
 | | Colony | Per person |
 |---|---|---|
-| Growing area (canopy) | 648,000 m² | 65 m² |
-| Floor area taken | 224,800 m² (2.88 tiers) | 22 m² |
-| Pressurised growing volume | 533,000 m³ | 53 m³ |
-| Greenhouse hardware | 24,400 t launched + 32,700 t made on site | |
-| Standing nutrient solution | 23,100 m³ | 231 L |
-| Pumps, aerators and misters | 2.4 MW | |
+| Growing area (canopy) | 669,000 m² | 67 m² |
+| Floor it stands on | 233,200 m² (2.87 tiers) | 23 m² |
+| Pressurised growing volume | 551,500 m³ | 55 m³ |
+| Greenhouse hardware | 25,400 t launched + 33,700 t made on site | |
+| Standing nutrient solution | 24,000 m³ | 2,400 L |
+| Pumps, aerators and misters | 2.5 MW | |
 | Food grown locally | 100 % of calories | |
 | Oxygen made by crops | 23.6 t/day | 2.4 kg (crew uses 0.82) |
 | Methane made | 868 t/yr | |
@@ -81,8 +82,8 @@ imported carbon (the Moon has almost none), or the crops go short.
 | Check | Result |
 |---|---|
 | Crop yields vs BVAD Table 4-91 | Biomass and water fitted exactly (1 scale factor per crop, 0.70–1.54×). O₂ is not fitted and lands within 0–16 % of BVAD. Harvest index is within 0.06 (sweet potato 0.20). |
-| Growing area per person | 65 m². NASA quotes ~50 m² for calories; an optimised menu needed 75 m². |
-| Crop O₂ per person | 65 m² gives 2.9× one person's O₂, consistent with NASA's 20–25 m² per person for O₂. |
+| Growing area per person | 67 m² of canopy on 23 m² of floor. NASA quotes ~50 m² for calories; an optimised menu needed 75 m². |
+| Crop O₂ per person | 67 m² gives 2.4 kg/day, about 3× one person's O₂, consistent with NASA's 20–25 m² per person for O₂. |
 | Sunlight series | 86 % lit, 240 continuous summer days, 100 h longest night, as set. |
 | Nitrogen audit | Closes to 1e-13 over the run. |
 | Power dispatch | Energy and battery charge are conserved every hour. |
