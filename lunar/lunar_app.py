@@ -48,6 +48,20 @@ st.caption("Crops, waste recycling, algae and power for a lunar colony. One modu
            "for the run; the colony is that module times the number of modules. Results average the last "
            "simulated year.")
 
+# Streamlit Cloud re-runs this file when it pulls new code but keeps the modules
+# it imports, so a setting added in the same push is missing from DEFAULTS until
+# the app is rebooted. Say so rather than failing with a bare KeyError.
+_needed = ("regolith_share", "shallow_system")
+_missing = [k for k in _needed if k not in DEFAULTS]
+if _missing:
+    st.error(
+        "This app is running new code against an older copy of `app_core.py` still "
+        f"held in memory, so {len(_missing)} setting(s) are missing: "
+        f"`{'`, `'.join(_missing)}`.\n\n"
+        "**Reboot the app to fix it:** Manage app (bottom right) \u2192 \u22ee \u2192 Reboot."
+    )
+    st.stop()
+
 with st.sidebar:
     with st.form("settings"):
         st.markdown("**Colony**")

@@ -85,6 +85,24 @@ def layout_name(factor, frac):
     return "Custom"
 
 
+def stop_if_stale():
+    """Streamlit Cloud re-runs this file when it pulls new code but keeps the
+    already-imported modules, so a parameter added in the same push is missing
+    from Params until the app is rebooted. Without this the first thing the user
+    sees is a bare KeyError from apply_preset."""
+    missing = [k for k in SLIDER_KEYS if k not in asdict(Params())]
+    if missing:
+        st.error(
+            "This app is running new code against an older copy of `params.py` "
+            f"still held in memory, so {len(missing)} setting(s) are missing: "
+            f"`{'`, `'.join(missing)}`.\n\n"
+            "**Reboot the app to fix it:** Manage app (bottom right) → ⋮ → Reboot. "
+            "Streamlit reloads this file when it pulls from GitHub, but it does not "
+            "re-import the modules this file imports."
+        )
+        st.stop()
+
+
 def apply_preset():
     choice = st.session_state["preset"]
     base = asdict(Params())
@@ -111,6 +129,7 @@ def apply_preset():
     st.session_state["_gap_cm"] = round(st.session_state["rod_gap_m"] * 100 * 2) / 2
 
 
+stop_if_stale()
 if "crew" not in st.session_state:
     st.session_state["preset"] = opt_label() or "Your current tank set"
     apply_preset()
@@ -795,8 +814,11 @@ with t9:
         ("Molybdenum", r["pbr_Mo_ug_L"], float("nan"), "µg/L"),
         ("Total dissolved solids", r["pbr_tds_g_L"] * 1000, float("nan"), "mg/L"),
     ], columns=["", "Algae tank", "Recombined liquor", "Unit"])
-    st.dataframe(conc.round(2).astype(object).where(conc.round(2).notna(), "—"),
-                 hide_index=True, width="stretch")
+    for col in ("Algae tank", "Recombined liquor"):
+        # as text, so a blank cell and a number can share a column: Arrow rejects
+        # a mixed float/str column and silently restringifies the whole frame
+        conc[col] = conc[col].map(lambda v: "—" if pd.isna(v) else f"{v:,.2f}")
+    st.dataframe(conc, hide_index=True, width="stretch")
 
     st.markdown("**What the loop cannot supply**")
     st.caption("Elements leave in the exported fertilizer, in the algae the crew eat, and with the "
