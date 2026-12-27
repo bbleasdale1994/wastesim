@@ -32,15 +32,15 @@ A('</defs>')
 A(f'<rect width="{W}" height="{H}" fill="#fcfbff"/>')
 
 # ---------------- cabin air -------------------------------------------------
-A(f'<rect x="300" y="38" width="2210" height="76" rx="22" fill="#eef4fd" stroke="{C["o2"]}" stroke-width="3"/>')
-A(f'<text x="360" y="86" font-size="30" font-weight="700" fill="{INK}">CABIN AIR</text>')
-A(f'<text x="560" y="85" font-size="20" fill="{MUT}">shared O\u2082 and CO\u2082 \u2014 the crew breathe it; the algae and the crops refresh it</text>')
+A(f'<rect x="120" y="38" width="2390" height="76" rx="22" fill="#eef4fd" stroke="{C["o2"]}" stroke-width="3"/>')
+A(f'<text x="330" y="86" font-size="30" font-weight="700" fill="{INK}">CABIN AIR</text>')
+A(f'<text x="530" y="85" font-size="20" fill="{MUT}">shared O\u2082 and CO\u2082 \u2014 the crew breathe it; the algae and the crops refresh it</text>')
 
 # ---------------- crew ------------------------------------------------------
 box(60, 470, 200, 240, "CREW \u00d7 10", ("250-day", "mission"), INK, "#f4f2fb")
-ar([(160, 470), (160, 114)], C["o2"]); ar([(205, 114), (205, 470)], C["co2"])
-A(f'<text x="92" y="420" font-size="19" font-weight="600" fill="{C["o2"]}">O\u2082</text>')
-A(f'<text x="214" y="420" font-size="19" font-weight="600" fill="{C["co2"]}">CO\u2082</text>')
+ar([(160, 114), (160, 470)], C["o2"]); ar([(212, 470), (212, 114)], C["co2"])
+A(f'<text x="128" y="300" text-anchor="end" font-size="19" font-weight="600" fill="{C["o2"]}">O\u2082 in</text>')
+A(f'<text x="244" y="300" font-size="19" font-weight="600" fill="{C["co2"]}">CO\u2082 out</text>')
 
 # ---------------- urine line (band 1, y=170) --------------------------------
 box(330, 170, 250, 130, "URINE HOLD", ("collection buffer", "15.6 kg/day"), C["urine"])
