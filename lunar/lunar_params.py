@@ -46,8 +46,14 @@ class LunarParams(Params):
     dark_resp_frac: float = 0.5         # share of crop respiration that continues with lights off (est.)
     gh_warm_start: bool = False         # start with crops at all ages (skips the start-up gap)
     condensate_recovery: float = 0.998  # transpired water recovered by the dehumidifiers (est.)
+    regolith_share: float = 0.12        # share of the canopy grown in single-layer regolith beds
+                                        # rather than stacked hydroponics. Regolith-based agriculture
+                                        # is a secondary approach to hydroponics in the literature:
+                                        # the substrate is free on site and supplies some iron,
+                                        # potassium and magnesium, but it yields less and cannot stack.
+    grow_system: dict = field(default_factory=dict)   # crop -> system override; empty uses CROP_SYSTEM
     hydro_n_set_g_L: float = 0.15       # nitrogen kept in the hydroponic solution, g N/L (~ 1/2 Hoagland)
-    hydro_L_per_m2: float = 10.0        # nutrient solution per m2 of growing area (est. thin-film NFT)
+    hydro_L_per_m2: float = -1.0        # < 0 = take it from the growing systems in use
     hydro_tds_max: float = 3.0          # salt limit in the nutrient solution, g/L (blowdown above) (est.)
     n_makeup: bool = True               # import N fertilizer when recycled N falls short (else crops N-limit)
 
@@ -104,8 +110,8 @@ class LunarParams(Params):
     nuc_kg_per_kw: float = 150.0        # NASA Fission Surface Power spec: under 6 t for 40 kWe
     solar_kg_per_kw: float = 25.0       # vertical array + mast (est.; VSAT-class)
     bat_kg_per_kwh: float = 5.0         # ~200 Wh/kg at pack level (est.)
-    gh_kg_per_m2: float = 30.0          # racks, trays, LEDs, plumbing per m2 growing area (est.)
-    gh_m3_per_m2: float = 1.03          # BVAD Table 4-88: pressurized volume per m2 growing area
+    # hardware mass and pressurized volume now come from the growing systems (crops.GROW_SYSTEMS):
+    # stacked hydroponics needs a fraction of the floor area a single flat layer would
     radiator_kg_per_kw: float = 102.0   # BVAD lunar thermal-control equivalency (ICES-2022-417 Table 1)
 
     @property

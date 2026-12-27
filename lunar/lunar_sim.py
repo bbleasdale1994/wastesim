@@ -35,7 +35,8 @@ import waste_sim as ws                                   # noqa: E402
 from waste_sim import (System, Vessel, NC, W, VSD, VSI, ASH, SALT, CH4P, VFA, UREA, TAN, NO3, ORGN,   # noqa: E402
                        CHAR, VSDA, VSDC, CH4PC, VSDP, VSD_POOLS, CH4P_POOLS, n_total, vol_of,
                        CH4_KG_PER_M3, LCH4_KG_PER_L, pbr_vol_for_led)
-from crops import CROPS, Greenhouse, size_areas, cycle_stats, harvest_day, MWC   # noqa: E402
+from crops import (CROPS, Greenhouse, size_areas, cycle_stats, harvest_day, MWC,   # noqa: E402
+                   layout, yield_factor, GROW_SYSTEMS)
 from power import PowerPlant, sunlight_series, size_plant                         # noqa: E402
 from lunar_params import LunarParams, base_from_reference                         # noqa: E402
 
@@ -100,7 +101,9 @@ def design_module(p: LunarParams) -> tuple[LunarParams, dict, PowerPlant]:
     gh = Greenhouse(areas, p.gh_co2_ppm, ppf_scale=p.gh_ppf_scale)
     crop_kw = gh.lit_kw(p.gh_ppe, p.gh_delivery)
     nonled_kw = 0.72 * fa                                   # reference waste-loop loads besides LEDs: 0.72 kW
-    crit = nonled_kw + crop_kw * p.gh_aux_frac + p.habitat_kw_per_person * crew
+    lay = layout(areas, p.grow_system, p.regolith_share)
+    crit = (nonled_kw + lay["totals"]["aux_kw"] + crop_kw * p.gh_aux_frac
+            + p.habitat_kw_per_person * crew)
     avg = crit + crop_kw * (1 + 1 / p.gh_cool_cop) + led * (1 + 1 / p.gh_cool_cop)
     pz = size_plant(avg, crit, p.site_lit_frac, p.nuc_frac, p.battery_h, p.bat_eff_rt)
     plant = PowerPlant(nuclear_kw=p.nuclear_kw if p.nuclear_kw >= 0 else pz["nuclear_kw"],
@@ -118,13 +121,16 @@ class LunarSystem(System):
     def __init__(self, env, p: LunarParams, areas: dict, plant: PowerPlant, sun: np.ndarray):
         super().__init__(env, p)
         self.gh = Greenhouse(areas, p.gh_co2_ppm, p.gh_stagger_d, p.gh_rh, p.dark_resp_frac,
-                             p.gh_warm_start, p.gh_ppf_scale)
+                             p.gh_warm_start, p.gh_ppf_scale,
+                             yields={c: yield_factor(c, p.grow_system, p.regolith_share) for c in areas})
         self.areas = dict(areas)
         self.power, self.sun = plant, sun
         self.led_nom = p.led_kw
         self.gh_led_kw = self.gh.lit_kw(p.gh_ppe, p.gh_delivery)
         self.area_total = sum(areas.values())
-        hv = p.hydro_L_per_m2 * self.area_total
+        self.layout = layout(areas, p.grow_system, p.regolith_share)
+        lt = self.layout["totals"]
+        hv = lt["water_L"] if p.hydro_L_per_m2 < 0 else p.hydro_L_per_m2 * self.area_total
         self.hydro = Vessel("hydro", hv, 1.0, 0.0, 1.0)
         self.hydro.c[NO3] = p.hydro_n_set_g_L * hv / 1000          # initial nutrient charge
         self.foodst = {k: 0.0 for k in areas}                      # kg dry edible in store
@@ -337,7 +343,8 @@ class LunarSystem(System):
         h = int(now)
         sun = float(self.sun[h]) if h < len(self.sun) else 1.0
         cop = p.gh_cool_cop
-        crit = self.prev_nonled_kw + self.gh_led_kw * p.gh_aux_frac + p.habitat_kw_per_person * p.crew
+        crit = (self.prev_nonled_kw + self.layout["totals"]["aux_kw"]
+                + self.gh_led_kw * p.gh_aux_frac + p.habitat_kw_per_person * p.crew)
         crop_kw = self.gh_led_kw * (1 + 1 / cop)
         alg_kw = self.led_nom * (1 + 1 / cop)
         prio = ("crops", "algae") if p.light_priority == "crops" else ("algae", "crops")
@@ -653,8 +660,16 @@ def summarize_module(p: LunarParams, s: LunarSystem, df, lf, areas) -> dict:
         mass_nuclear_kg=s.power.nuclear_kw * p.nuc_kg_per_kw,
         mass_solar_kg=s.power.solar_kw * p.solar_kg_per_kw,
         mass_battery_kg=s.power.battery_kwh * p.bat_kg_per_kwh,
-        mass_greenhouse_kg=sum(areas.values()) * p.gh_kg_per_m2,
-        mass_gh_volume_kg=sum(areas.values()) * p.gh_m3_per_m2 * p.veq_kg_per_m3,
+        mass_greenhouse_kg=s.layout["totals"]["launch_kg"],
+        mass_greenhouse_local_kg=s.layout["totals"]["local_kg"],
+        mass_gh_volume_kg=s.layout["totals"]["volume_m3"] * p.veq_kg_per_m3,
+        gh_canopy_m2=s.layout["totals"]["canopy_m2"],
+        gh_floor_m2=s.layout["totals"]["floor_m2"],
+        gh_volume_m3=s.layout["totals"]["volume_m3"],
+        gh_tiers_effective=s.layout["totals"]["tiers_effective"],
+        gh_solution_L=s.layout["totals"]["water_L"],
+        gh_aux_kw=s.layout["totals"]["aux_kw"],
+        gh_regolith_share=p.regolith_share,
         mass_radiators_kg=heat_kw * p.radiator_kg_per_kw,
         heat_reject_kw=heat_kw,
     )

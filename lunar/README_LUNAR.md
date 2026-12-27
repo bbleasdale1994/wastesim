@@ -24,6 +24,9 @@ python -m pytest tests -q                          # 23 tests, ~20 s
 | Greenhouse | NASA's Modified Energy Cascade crop model (BVAD Rev 2, 2022, §4.14) for wheat, white potato, sweet potato, rice, soybean, peanut, dry bean, lettuce and tomato. Plantings are staggered every 7 days for steady harvests. |
 | Diet | Crops sized to supply the BVAD 3,037 kcal/day (wheat-led menu), plus 40 g/day algae protein supplement. Shipped food covers the start-up gap. |
 | Crew | BVAD inputs, plus the extra fibre in a plant diet: unfermented fibre adds to feces; fermented fibre adds breath CO₂. |
+| Growing systems | Canopy is grown on stacked hydroponic racks, not flat beds. Five systems are modelled - NFT film channels (6 tiers), deep water culture (4), aeroponic mist (8), shallow substrate bed (2) and flat regolith beds (1) - each with its own tier pitch, standing solution, hardware mass, pump/aerator load and yield factor. Each crop is assigned the system it will actually crop in: grains and leaves to film channels, legumes and tomato to deep water culture, potatoes, sweet potatoes and peanuts to a deep bed. |
+| Floor vs canopy | Floor area is canopy divided by the number of tiers, and pressurised volume is floor x (tiers x pitch + headroom). Stacking is what makes the growing area affordable: 6,484 m² of canopy per 100-person module needs 2,248 m² of floor. |
+| Regolith beds | A set share of canopy (12 % by default) is flat field growing in processed regolith. The medium is made on site, so it launches almost nothing - 327 t of local mass per module against 244 t launched - but it is single-tier, uses 150 L/m² of water and yields about 20 % less. |
 | Nutrients | Crops take N from a hydroponic solution topped up with recombined liquor (nitrified urine + digestate). |
 | Residue | Inedible biomass is shredded into the digesters. Its fast part (sugars, protein) joins the feces pool; its fibre joins the cellulose pool; lignin stays inert. |
 | Power | Fission + vertical solar + battery, dispatched hourly against a synthetic Shackleton-rim sunlight series. Grow lights and algae LEDs dim when power is short. |
@@ -33,7 +36,12 @@ python -m pytest tests -q                          # 23 tests, ~20 s
 
 | | Colony | Per person |
 |---|---|---|
-| Growing area | 648,000 m² | 65 m² |
+| Growing area (canopy) | 648,000 m² | 65 m² |
+| Floor area taken | 224,800 m² (2.88 tiers) | 22 m² |
+| Pressurised growing volume | 533,000 m³ | 53 m³ |
+| Greenhouse hardware | 24,400 t launched + 32,700 t made on site | |
+| Standing nutrient solution | 23,100 m³ | 231 L |
+| Pumps, aerators and misters | 2.4 MW | |
 | Food grown locally | 100 % of calories | |
 | Oxygen made by crops | 23.6 t/day | 2.4 kg (crew uses 0.82) |
 | Methane made | 868 t/yr | |
@@ -86,6 +94,7 @@ imported carbon (the Moon has almost none), or the crops go short.
 - Wheat light is 932 µmol/m²/s for 20 h. This is the light at which MEC gives BVAD's nominal 50 g/m²/d; BVAD's own wheat row is unreadable.
 - Crop residue methane: 0.18–0.30 m³/kg VS by crop. Untreated wheat straw ~0.24 is measured (Victorin 2020); the others are est.
 - Residue N 1–4 % of dry mass (est.).
+- Growing-system figures are engineering estimates: tier pitch 0.35–0.90 m, standing solution 3–150 L/m², hardware 25–90 kg/m² for hydroponics and 420 kg/m² of local regolith medium, auxiliary power 2–12 W/m², and yield 0.80× (regolith) to 1.05× (aeroponic) of the MEC nominal. No crop is given a system it cannot root in.
 - Power-system masses: fission 150 kg/kW (NASA FSP spec: under 6 t for 40 kW); solar 25 kg/kW (est.); battery 5 kg/kWh (est.); radiators 102 kg/kW (BVAD lunar value).
 - Sunlight: 86 % lit (Bussey 2010); 240 continuous days (Mazarico 2011); 100 h longest night (NASA BEACON design value; Mazarico's best site is ~36 h).
 - Lunar defaults that differ from the 10-crew design, following the methane check:
@@ -95,8 +104,9 @@ imported carbon (the Moon has almost none), or the crops go short.
 ## Known gaps / next steps
 
 - **Oxygen timing.** O₂ runs surplus while sunlit and short in eclipses (net −1.5 t/day colony). This needs a bigger O₂ store, ISRU O₂ from regolith, or an elemental C/H/O audit to confirm the burn chemistry.
-- **Nutrients.** Only nitrogen is tracked. Phosphorus, potassium and sodium build-up in hydroponics are not.
+- **Nutrients.** Nitrogen, phosphorus, potassium, sodium, sulfur and the trace metals Fe, Ni, Co and Mo are all tracked through the waste loop now, and each closes its own mass audit. The crop model itself still only draws nitrogen from the solution, so P and K uptake by crops is not yet subtracted.
 - **Water.** The crew's own water loop (drinking, humidity) is outside the model. The bio-loop needs ~1.9 L/person/day of make-up water, while fresh food delivers ~1 L/person/day to the crew.
 - **Gravity.** 1/6 g settling and bubble effects are not modelled.
 - **Economies of scale.** Hardware is scaled linearly with module size.
-- **No app or optimizer yet.** There is no Streamlit app or module-size optimizer for the lunar version.
+- **No module-size optimizer yet.** There is a Streamlit app (`lunar/lunar_app.py`), but no optimizer that searches module size the way the 10-crew `optimize.py` searches the ship design.
+- **Stacking vs light.** Tiers are counted for floor area, volume, mass and pumping power, but every tier is assumed to get its full light from its own fixtures. Inter-tier shading and the extra cooling load of packed LEDs are not modelled.

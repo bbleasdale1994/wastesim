@@ -58,7 +58,8 @@ def test_changing_settings_reruns_and_changes_results():
     sliders = {s.label: s for s in at.select_slider}
     sliders["People per module"].set_value(20)
     sliders["Years simulated"].set_value(1)
-    at.selectbox[0].set_value("none")                 # keep all methane as fuel
+    # by label, not by index: the sidebar gains selectboxes over time
+    {s.label: s for s in at.selectbox}["Methane use"].set_value("none")
     at.button[0].click().run()
     assert not at.exception and not at.error
     assert _metrics(at)["Methane fuel left"] != before

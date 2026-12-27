@@ -15,7 +15,7 @@ Assumptions Document).
 
 | | What it covers | App |
 |---|---|---|
-| **Spacecraft** | 10 crew on a 250-day trip: waste recycling and an algae reactor for oxygen, food and methane. | `app.py` |
+| **Spacecraft** | 10 crew on a 250-day trip: waste recycling and an algae reactor for oxygen, food and methane, with an optional hydroponic rack for fresh crops. | `app.py` |
 | **Lunar colony** | Thousands of people at the Shackleton rim: crops for food and oxygen, the same waste loop, and a fission + solar + battery power plant through the lunar eclipses. | `lunar/lunar_app.py` |
 
 ## Run it
@@ -29,6 +29,11 @@ Assumptions Document).
 - `waste_sim.py`: the simulation model.
 - `params.py`: every assumption as a named parameter, with sources.
 - `Closed_Loop_Waste_Recovery_System.pdf`: the project presentation.
+- `crops.py`: NASA's Modified Energy Cascade crop model and the growing-system catalogue (stacked
+  hydroponics, deep beds, regolith beds), shared by both simulators.
 - `best_design.json`: the current optimized design (10 crew, algae supplying 60 % of O₂).
+- `best_design_limits_on.json`: the same design with phosphorus, potassium, sulfur and the trace
+  metals allowed to hold algae growth back, with the shortfall dosed from a carried store. Needs 5 %
+  more LED power and culture volume (+126 kg ESM) to hold the same oxygen output.
 - `lunar/`: the lunar colony simulator. `lunar_app.py` is its app; `README_LUNAR.md` explains the model,
   its sources and what is not yet modelled; `lunar/tests/` holds its 28 tests (`python -m pytest lunar/tests -q`).

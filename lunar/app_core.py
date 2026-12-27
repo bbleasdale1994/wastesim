@@ -15,12 +15,14 @@ sys.path.insert(0, ROOT)
 
 import waste_sim as ws                                      # noqa: E402
 from colony import run_colony                               # noqa: E402
-from crops import DEFAULT_DIET, DEFAULT_VEG_G_FRESH         # noqa: E402
+from crops import (DEFAULT_DIET, DEFAULT_VEG_G_FRESH, GROW_SYSTEMS,   # noqa: E402
+                   CROP_SYSTEM)
 
 DEFAULT_DIR = os.path.join(HERE, "default_run")
 DEFAULTS = dict(pop=10000, module=100, years=2, site_lit_frac=0.86, site_max_night_h=100.0, season_start="summer",
                 nuc_frac=0.5, battery_h=24.0, gh_ppe=3.0, gh_ppf_scale=1.0, gh_co2_ppm=1200.0, crop_food_frac=1.0,
                 ch4_burn="as_needed", char_burn_surplus=True, algae_led_kw_per_person=0.6,
+                regolith_share=0.12, shallow_system="nft",
                 diet={k: float(v) for k, v in DEFAULT_DIET.items()},
                 veg_g_fresh={k: float(v) for k, v in DEFAULT_VEG_G_FRESH.items()})
 
@@ -54,7 +56,17 @@ def daily_lunar(lf: pd.DataFrame) -> pd.DataFrame:
 
 def run_settings(s: dict):
     """Run the colony for app settings; returns (results dict, daily waste-loop table, daily lunar table)."""
-    over = {k: v for k, v in s.items() if k not in ("pop", "module", "years")}
+    over = {k: v for k, v in s.items()
+            if k not in ("pop", "module", "years", "shallow_system")}
+    # one choice of hydroponic method for every crop that does not need a deep bed;
+    # potatoes, sweet potatoes and peanuts keep their deep bed whatever is picked.
+    pick = s.get("shallow_system")
+    if pick:
+        assign = {}
+        for crop, default in CROP_SYSTEM.items():
+            needs_depth = GROW_SYSTEMS[default]["deep"] or GROW_SYSTEMS[pick]["deep"]
+            assign[crop] = default if needs_depth else pick
+        over["grow_system"] = assign
     over["days"] = int(s["years"] * 365)
     over["steady_days"] = 365 if s["years"] >= 2 else 180          # 1-year runs: average the second half
     out, df, lf = run_colony(int(s["pop"]), int(s["module"]), **over)

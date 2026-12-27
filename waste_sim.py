@@ -64,6 +64,7 @@ COMP_NAMES = ["water", "vs_degradable", "vs_inert", "ash", "other_salts",
 VSD_POOLS = (VSD, VSDA, VSDC, VSDP)
 CH4P_POOLS = (CH4P, CH4PA, CH4PC, CH4PP)
 METALS = (FE, NI, CO, MO)
+ELEMENT_OF = {PO4: "p", SO4: "s", POT: "k", NA: "na", FE: "fe", NI: "ni", CO: "co", MO: "mo"}
 METAL_NAMES = ("fe", "ni", "co", "mo")
 # every pool that is a dissolved ion or salt (counts toward TDS and leaves in blowdown)
 DISSOLVED = (SALT, NA, POT, PO4, SO4, SULF)
@@ -119,6 +120,7 @@ def nh3_fraction(ph: float, temp_c: float = 35.0) -> float:
 
 
 from params import SPECIES, Params   # all assumptions live in params.py
+from crops import CROPS, Greenhouse, layout, yield_factor
 
 
 # ---------------------------------------------------------------------------
@@ -216,12 +218,17 @@ class DualTank:
             self.blocked_h += 1.0 * (1 - amount / want)
         left = amount
         for i in range(2):
-            if self.state[i] != "draining" or left <= 1e-9:
+            if self.state[i] != "draining":
                 continue
-            avail = max(0.0, self.t[i].vol - self.low * self.cap)
-            amt = min(self.drain_L_h, avail, left)
-            out += self.t[i].take(amt)
-            left -= amt
+            if left > 1e-9:
+                avail = max(0.0, self.t[i].vol - self.low * self.cap)
+                amt = min(self.drain_L_h, avail, left)
+                out += self.t[i].take(amt)
+                left -= amt
+            # A batch that has reached its low mark is spent and free to refill.
+            # This check must run even on an hour when nothing was drained
+            # (downstream full): otherwise the tank stays "draining" for ever,
+            # add() keeps refusing it, and the pair degrades to a single tank.
             if self.t[i].vol <= self.low * self.cap + 1e-6:
                 self.state[i] = "idle"
                 ca = getattr(self, "_closed_at", [None, None])[i]
@@ -327,10 +334,29 @@ class System:
                         cons_dry_kg=0.0, cn_capped_kg=0.0, food_dryer_lost=0.0,
                         ch4p_in_feces=0.0, ch4p_in_char=0.0, overflow_water=0.0,
                         pbr_exchanged=0.0, reinoculated=0.0, nutrients_dosed=0.0,
+                        crop_o2=0.0, crop_co2=0.0, crop_n=0.0, crop_transp=0.0, crop_water_lost=0.0,
+                        crop_edible=0.0, crop_inedible=0.0, crop_eaten=0.0,
+                        crop_kcal_eaten=0.0, packaged_kcal=0.0,
                         p_supplement=0.0, k_supplement=0.0, s_supplement=0.0, na_supplement=0.0,
                         fe_supplement=0.0, ni_supplement=0.0, co_supplement=0.0, mo_supplement=0.0)
         self.log = []
         self._h2s_ppm = []
+        # optional on-board crops (a salad machine, not a food supply)
+        self.gh = self.gh_layout = self.crop_store = None
+        self._crop_o2_made = self._crop_o2_use = 0.0
+        if p.crop_area_m2 > 0:
+            tot = sum(p.crop_mix.values()) or 1.0
+            self.crop_areas = {c: p.crop_area_m2 * w / tot for c, w in p.crop_mix.items() if w > 0}
+            self.gh = Greenhouse(self.crop_areas, p.crop_co2_ppm, p.crop_stagger_d, p.crop_rh,
+                                 p.crop_dark_resp_frac, False, p.crop_ppf_scale,
+                                 yields={c: yield_factor(c, p.crop_system) for c in self.crop_areas})
+            self.gh_layout = layout(self.crop_areas, p.crop_system)
+            self.gh_led_kw = self.gh.lit_kw(p.crop_ppe, p.crop_delivery)
+            self.crop_store = {c: 0.0 for c in self.crop_areas}
+            hv = self.gh_layout["totals"]["water_L"]
+            self.crop_hydro = Vessel("crop_hydro", hv, 1.0, 0.0, 1.0)
+            self.crop_hydro.c[W] = hv
+            self.crop_hydro.c[NO3] = p.crop_n_set_g_L * hv / 1000
         self.charge_medium()
         # starting inventory of every tracked element, for the mass-balance audits
         # the starting algae inoculum already holds some of every nutrient
@@ -451,6 +477,129 @@ class System:
         self.cum["s_overflow"] += s_total(c); self.cum["na_overflow"] += c[NA]
         for idx, nm in zip(METALS, METAL_NAMES):
             self.cum[f"{nm}_overflow"] += c[idx]
+
+    # ---- on-board crops -----------------------------------------------------------------------
+    def crop_feed_solution(self):
+        """Top the crop nutrient solution up to its nitrogen setpoint from the recombined liquor,
+        the same way the algae culture is fed."""
+        p = self.p
+        hy = self.crop_hydro
+        target = p.crop_n_set_g_L * hy.cap / 1000
+        now = hy.c[TAN] + hy.c[NO3] + hy.c[UREA]
+        if now >= target:
+            return
+        rec_n = (self.rec.c[TAN] + self.rec.c[UREA] + self.rec.c[NO3]) / max(self.rec.vol, 1e-9)
+        if rec_n <= 1e-12:
+            return
+        avail = max(0.0, self.rec.vol - p.rec_low * self.rec.cap)
+        want = (target - now) / rec_n
+        # a hydroponic bay is run bleed-and-feed: spent solution goes back before fresh comes in,
+        # otherwise a full bay can never be topped up with nutrients
+        need_room = want - hy.room()
+        if need_room > 0:
+            bleed = min(need_room, hy.vol, self.rec.room())
+            if bleed > 0:
+                self.rec.add(hy.take(bleed))
+        fv = min(want, avail, hy.room())
+        if fv <= 0:
+            return
+        f = self.rec.take(fv)
+        # root-zone microbes oxidise the organics, taking cabin O2 and giving back CO2
+        o2_org = (f[VFA] * 2.857 + (f[VSD] + f[VSDA]) * 1.42 + f[VSDC] * 1.185 + f[VSDP] * 1.67)
+        self._crop_o2_use += o2_org
+        self.co2 += o2_org * 44 / 32
+        f[W] += 0.5625 * o2_org; self.cum["rxn_water"] += 0.5625 * o2_org
+        for k in (VFA,) + VSD_POOLS + CH4P_POOLS:
+            f[k] = 0
+        f[TAN] += f[ORGN]; f[ORGN] = 0
+        f[PO4] += f[ORGP]; f[ORGP] = 0
+        f[SO4] += f[ORGS]; f[ORGS] = 0
+        sol = np.zeros(NC)
+        for k in (VSI, ASH, CHAR):
+            sol[k] = f[k]; f[k] = 0
+        self.ad_feed_queue += sol
+        hy.add(f)
+
+    def crop_food_waste_stream(self, crop: str, dry: float) -> np.ndarray:
+        """Trimmings and peel from the harvest: edible tissue, so it carries the edible N."""
+        c = CROPS[crop]
+        s = np.zeros(NC)
+        vs = dry * 0.92
+        s[VSD] = vs * 0.9; s[VSI] = vs * 0.1; s[ASH] = dry - vs
+        s[CH4P] = 0.40 * vs
+        s[ORGN] = dry * c["protein"] / 6.25
+        s[VSD] = max(0.0, s[VSD] - s[ORGN] * 0)
+        wf = c["edible_water"]
+        s[W] = dry * wf / (1 - wf)
+        return s
+
+    def crop_residue_stream(self, crop: str, dry: float) -> np.ndarray:
+        """Inedible crop matter as digester feed: the soft part with the feces pool, the fibre with
+        the cellulose pool, lignin inert."""
+        p, c = self.p, CROPS[crop]
+        s = np.zeros(NC)
+        vs = dry * c["res_vs"]
+        deg = vs * c["res_deg"]
+        fast = deg * 0.3
+        s[VSD] = fast; s[VSDC] = deg - fast; s[VSI] = vs - deg; s[ASH] = dry - vs
+        pot = c["res_b0"] * vs
+        s[CH4P] = pot * fast / max(deg, 1e-12); s[CH4PC] = pot - s[CH4P]
+        s[ORGN] = dry * c["res_n"]
+        s[W] = dry * 9.0
+        return s
+
+    def crop_hour(self, e):
+        """One hour of the on-board crops: gases, water, nutrients and any harvest."""
+        p = self.p
+        self._crop_o2_made = self._crop_o2_use = 0.0
+        self.crop_feed_solution()
+        hy = self.crop_hydro
+        n_av = hy.c[TAN] + hy.c[NO3] + hy.c[UREA]
+        g = self.gh.hour(1.0, max(self.co2, 0.0), n_av)
+        # gases
+        self.co2 = max(0.0, self.co2 - g["co2_up"])
+        self._crop_o2_made += g["o2_out"]
+        self.cum["crop_o2"] += g["o2_out"]; self.cum["crop_co2"] += g["co2_up"]
+        # nitrogen out of the solution, nitrate first
+        nu = g["n_up"]
+        for k in (NO3, TAN, UREA):
+            t = min(nu, hy.c[k]); hy.c[k] -= t; nu -= t
+        hy.c[NO3] += g.get("n_release", 0.0)
+        self.cum["crop_n"] += g["n_up"]
+        # phosphorus and potassium, with the shortfall carried like the algae's
+        for idx, el, frac in ((PO4, "p", 0.004), (POT, "k", 0.03)):
+            need = g["gross_g"] / 1000 * frac
+            take = min(need, max(0.0, hy.c[idx]))
+            hy.c[idx] -= take
+            if p.supplement_nutrients and need > take:
+                self.cum[f"{el}_supplement"] += need - take
+        # water: transpiration condensed back, tissue water out of the solution
+        tr, tw = g["h2o_transp"], g["h2o_tissue"]
+        hy.c[W] -= tr + tw
+        rec_w = tr * p.crop_condensate_recovery
+        self.water += rec_w
+        self.cum["crop_transp"] += tr
+        self.cum["crop_water_lost"] += tr - rec_w
+        top = hy.cap - hy.vol
+        if top > 0:
+            give = min(top, max(0.0, self.water))
+            hy.c[W] += give; self.water -= give
+        # harvest
+        for h in g["harvest"]:
+            c = CROPS[h["crop"]]
+            waste = h["edible_kg"] * c["waste"]
+            self.crop_store[h["crop"]] += h["edible_kg"] - waste
+            self.cum["crop_edible"] += h["edible_kg"] - waste
+            self.cum["crop_inedible"] += h["inedible_kg"]
+            if p.crop_residue_to_ad:
+                self.ad_feed_queue += self.crop_residue_stream(h["crop"], h["inedible_kg"])
+                if waste > 0:
+                    self.ad_feed_queue += self.crop_food_waste_stream(h["crop"], waste)
+        # power: lights, pumps and the heat they put into the cabin
+        kw = self.gh_led_kw + self.gh_layout["totals"]["aux_kw"]
+        e["crop"] = kw
+        e["crop_cool"] = kw / p.crop_cool_cop
+        return g
 
     def metal_free(self, c, vol):
         """Bioavailable metal, mg/L. Sulfide precipitates Fe, Ni and Co as sulfides and biochar
@@ -578,7 +727,24 @@ class System:
             for nm in METAL_NAMES:
                 self.cum[f"{nm}_eaten"] += eaten_kg * getattr(p, f"algae_{nm}_frac")
             self.algae_intake_g = a
-            protein = a * sp["protein"] + p.diet_protein_frac * (p.diet_kcal - a * sp["kcal_per_g"]) / 4
+            # fresh crops are eaten next and displace packaged food
+            crop_kcal = crop_prot = 0.0
+            if self.crop_store is not None:
+                room = (p.diet_kcal - a * sp["kcal_per_g"]) * p.crew
+                for name in sorted(self.crop_store, key=lambda k: -self.crop_store[k]):
+                    c = CROPS[name]
+                    eat = min(self.crop_store[name], max(0.0, room - crop_kcal) / c["kcal"] / 1000)
+                    if eat <= 0:
+                        continue
+                    self.crop_store[name] -= eat
+                    crop_kcal += eat * 1000 * c["kcal"]
+                    crop_prot += eat * 1000 * c["protein"]
+                    self.cum["crop_eaten"] += eat
+                    self.cum["n_eaten"] += eat * c["protein"] / 6.25
+            packaged_kcal = max(0.0, (p.diet_kcal - a * sp["kcal_per_g"]) * p.crew - crop_kcal)
+            self.cum["crop_kcal_eaten"] += crop_kcal
+            self.cum["packaged_kcal"] += packaged_kcal
+            protein = a * sp["protein"] + (crop_prot + packaged_kcal * p.diet_protein_frac / 4) / p.crew
             self.n_exc_g = protein / 6.25
             # surplus beyond the buffer -> AD as rehydrated paste
             buffer_kg = p.food_buffer_days * p.crew * want_g / 1000
@@ -600,7 +766,7 @@ class System:
         now = self.env.now
         hod = int(now % 24)
         e = dict(led=0.0, aer=0.0, ad_heat=0.0, past=0.0, memb=0.0, dryer=0.0, mix=0.0, comp=0.0, strip=0.0,
-                 cake=0.0, pyro=0.0, shred=0.0, dose=0.0)
+                 cake=0.0, pyro=0.0, shred=0.0, dose=0.0, crop=0.0, crop_cool=0.0)
         if hod == 0:                     # day boundary: close yesterday's feed C/N, release today's consumables
             if self.day_n > 0:
                 self.cn_prev = self.day_c / self.day_n
@@ -1097,9 +1263,18 @@ class System:
                         self.rec.c[idx] -= take
                         self.pbr.c[idx] += take
                         moved += take
+                    if p.supplement_nutrients and short - take > 0:
+                        # the loop is short: make it up from the carried store and count the mass
+                        el = ELEMENT_OF[idx]
+                        self.pbr.c[idx] += short - take
+                        self.cum[f"{el}_supplement"] += short - take
             if moved > 0:
                 self.cum["nutrients_dosed"] += moved
                 e["dose"] = moved * p.dosing_kWh_per_kg
+        # the ship's own crop module; the lunar sim overrides .gh with a
+        # greenhouse it runs itself, and sets no crop_hydro
+        if ship_crops(self):
+            self.crop_hour(e)
         o2_org = 0.0
         if fv > 0:
             f = self.rec.take(fv)
@@ -1153,6 +1328,8 @@ class System:
         if self.co2 > p.co2_store_max_kg:
             self.cum["co2_vented"] += self.co2 - p.co2_store_max_kg
             self.co2 = p.co2_store_max_kg
+        o2_alg += getattr(self, "_crop_o2_made", 0.0)
+        o2_org += getattr(self, "_crop_o2_use", 0.0)
         o2_net = o2_alg - o2_org
         demand = crew_o2 + o2_nit
         # O2 goes straight into the cabin air as it is made (no buffer tank). Any hour the algae
@@ -1199,7 +1376,7 @@ class System:
             self.cum["biomass"], self.cum["food_eaten"], self.cum["overflow"], self.cum["urine_overflow"],
             self.cn_prev, self.cum_ch4p["feces"], self.cum_ch4p["algae"], self.cum_ch4p["cellulose"],
             self.cum_ch4p["pha"], self.cum["cons_ad_kg"], self.cum["cons_pyro_kg"], self.cum["char_cons"],
-            e["shred"], e["dose"], self.cum["te_kg"],
+            e["shred"], e["dose"], e["crop"] + e["crop_cool"], self.cum["te_kg"],
         ))
 
 
@@ -1216,7 +1393,7 @@ LOG_COLS = ["day", "urine", "nit_0", "nit_1", "ad1_0", "ad1_1", "ad2_0", "ad2_1"
             "cum_ch4_m3", "cum_o2_algae_kg", "cum_o2_demand_kg", "cum_o2_deficit_kg",
             "cum_biomass_kg", "cum_food_eaten_kg", "cum_overflow_L", "cum_urine_overflow_L",
             "ad_feed_cn", "cum_ch4p_feces", "cum_ch4p_algae", "cum_ch4p_cellulose", "cum_ch4p_pha",
-            "cum_cons_ad_kg", "cum_cons_pyro_kg", "cum_char_cons_kg", "kW_shred", "kW_nutrient_dosing", "cum_te_kg"]
+            "cum_cons_ad_kg", "cum_cons_pyro_kg", "cum_char_cons_kg", "kW_shred", "kW_nutrient_dosing", "kW_crops", "cum_te_kg"]
 
 
 # ---------------------------------------------------------------------------
@@ -1293,6 +1470,23 @@ def summarize(p: Params, s: System, df: pd.DataFrame) -> dict:
         n_lost_g_d=s.cum["n_lost"] / p.days * 1000,
         fert_L_d=s.cum["fert_L"] / p.days,
         fert_N_g_d=s.cum["fert_N"] / p.days * 1000,
+        # ---- on-board crops ----
+        crop_area_m2=p.crop_area_m2,
+        crop_o2_kg_d=s.cum["crop_o2"] / p.days,
+        crop_co2_kg_d=s.cum["crop_co2"] / p.days,
+        crop_o2_share=(s.cum["crop_o2"] / days / (o2_dem / days) if o2_dem > 0 else 0.0),
+        crop_food_g_d=s.cum["crop_edible"] / p.days * 1000,
+        crop_eaten_g_d=s.cum["crop_eaten"] / p.days * 1000,
+        crop_kcal_per_person_d=s.cum["crop_kcal_eaten"] / p.days / p.crew,
+        crop_residue_g_d=s.cum["crop_inedible"] / p.days * 1000,
+        crop_transpiration_L_d=s.cum["crop_transp"] / p.days,
+        crop_kw=(s.gh_led_kw + s.gh_layout["totals"]["aux_kw"]) if ship_crops(s) else 0.0,
+        crop_floor_m2=s.gh_layout["totals"]["floor_m2"] if ship_crops(s) else 0.0,
+        crop_volume_m3=s.gh_layout["totals"]["volume_m3"] if ship_crops(s) else 0.0,
+        crop_tiers=s.gh_layout["totals"]["tiers_effective"] if ship_crops(s) else 0.0,
+        crop_solution_L=s.gh_layout["totals"]["water_L"] if ship_crops(s) else 0.0,
+        crop_hardware_kg=s.gh_layout["totals"]["launch_kg"] if ship_crops(s) else 0.0,
+        crop_systems=({r["crop"]: r["system_name"] for r in s.gh_layout["rows"]} if ship_crops(s) else {}),
         # ---- elemental chemistry ----
         fert_P_g_d=s.cum["fert_P"] / p.days * 1000,
         fert_K_g_d=s.cum["fert_K"] / p.days * 1000,
@@ -1395,11 +1589,32 @@ def ch4_by_source(w, first, last, days, s=None) -> dict:
     return out
 
 
+def ship_crops(s) -> bool:
+    """True only for a System running the ship's own crop module.
+
+    The lunar sim subclasses System and puts its own greenhouse on .gh, which it
+    feeds, harvests and accounts for itself, so .gh alone cannot be the test.
+    """
+    return getattr(s, "crop_hydro", None) is not None
+
+
+def crop_n(s: System) -> float:
+    """Nitrogen held by the on-board crops: solution, standing plants and harvested food."""
+    # keyed on the ship's own crop vessel: the lunar sim keeps a greenhouse of
+    # its own on .gh and does its nitrogen accounting separately.
+    if not ship_crops(s):
+        return 0.0
+    n = n_total(s.crop_hydro.c) + s.gh.standing_n()
+    n += sum(kg * CROPS[c]["protein"] / 6.25 for c, kg in s.crop_store.items())
+    return float(n)
+
+
 def n_inventory(s: System) -> float:
     vs = [s.urine, s.rec, s.feed_buf, s.pbr] + s.nit.vessels() + s.ad1.vessels() + s.ad2.vessels()
     inv = sum(n_total(v.c) for v in vs)
     inv += n_total(s.ad_feed_queue) + n_total(s.inbox_urine) + n_total(s.inbox_feces)
     inv += (s.biomass + s.food) * s.sp["n_frac"]
+    inv += crop_n(s)
     return inv
 
 
@@ -1412,6 +1627,8 @@ EL_GET = dict(ELEMENTS, **{nm: (lambda c, i=i: float(c[i]), f"algae_{nm}_frac")
 def element_inventory(s: System, tot) -> float:
     """Total mass of one element held anywhere in the plant."""
     vs = [s.urine, s.rec, s.feed_buf, s.pbr] + s.nit.vessels() + s.ad1.vessels() + s.ad2.vessels()
+    if ship_crops(s):
+        vs = vs + [s.crop_hydro]
     return (sum(tot(v.c) for v in vs) + tot(s.ad_feed_queue)
             + tot(s.inbox_urine) + tot(s.inbox_feces))
 
@@ -1452,15 +1669,21 @@ def esm(p: Params, s: System, res: dict) -> dict:
     area, wall = g["area"], g["wall"]
     hw = (p.tank_kg_per_L * tanks_L + p.pbr_kg_per_m2 * wall + p.led_kg_per_kw * p.led_kw
           + p.internal_kg_per_m2 * g["area_in"])
+    if ship_crops(s):                          # crop racks, trays, lights and plumbing
+        hw += s.gh_layout["totals"]["launch_kg"]
     inventory = res["peak_liquid_L"]            # the water you have to launch = peak liquid on board
     vol_m3 = p.packing_factor * tanks_L / 1000 + g["bay_m3"]
+    if ship_crops(s):
+        vol_m3 += s.gh_layout["totals"]["volume_m3"]
     kw, cool = res["avg_kW"], res["avg_cool_kW"]
     # O2 beyond the share other systems are meant to supply counts as a consumable
     o2_allowed = (1 - p.o2_target) * res["o2_demand_kg_d"]
     o2_extra = max(0.0, res["o2_deficit_kg"] / p.steady_days - o2_allowed)
     # crew paper, wipes and PHA containers replace items launched anyway unless told otherwise
     cons_items = 0.0 if p.consumables_replace_existing else s.cum["cons_dry_kg"] / p.days
-    consumables = (res["base_kg"] / p.days + o2_extra + res["te_g_d"] / 1000 + cons_items
+    # micronutrients the loop could not supply have to be carried too
+    supp = sum(s.cum[f"{el}_supplement"] for el in ("p", "k", "s", "fe", "ni", "co", "mo")) / p.days
+    consumables = (res["base_kg"] / p.days + o2_extra + res["te_g_d"] / 1000 + cons_items + supp
                    + res["water_short_steady_L"] / p.steady_days) * p.mission_days
     power_cool = kw * p.peq_kg_per_kw + cool * p.ceq_kg_per_kw
     total = hw + inventory + vol_m3 * p.veq_kg_per_m3 + power_cool + consumables
@@ -1468,7 +1691,8 @@ def esm(p: Params, s: System, res: dict) -> dict:
                 esm_volume_kg=vol_m3 * p.veq_kg_per_m3,
                 esm_power_cooling_kg=power_cool,
                 esm_power_kg=kw * p.peq_kg_per_kw, esm_cooling_kg=cool * p.ceq_kg_per_kw,
-                esm_consumables_kg=consumables, tanks_L=tanks_L,
+                esm_consumables_kg=consumables, esm_supplement_kg=supp * p.mission_days,
+                supplement_total_g_d=supp * 1000, tanks_L=tanks_L,
                 pbr_area_m2=area, pbr_wall_area_m2=wall, pressurized_m3=vol_m3,
                 pbr_bay_m3=g["bay_m3"], n_tubes=g["n_tubes"], area_per_L_cm2=area / max(p.pbr_vol_L, 1e-9) * 1e4,
                 **light_depth(p))

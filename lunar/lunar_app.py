@@ -74,6 +74,20 @@ with st.sidebar:
         co2 = st.slider("Greenhouse CO₂ (ppm)", 600, 1300, int(DEFAULTS["gh_co2_ppm"]), 50,
                         help="Crop model is calibrated at 1,200 ppm and valid from 330 to 1,300.")
         food = st.slider("Share of food grown here", 0.0, 1.0, DEFAULTS["crop_food_frac"], 0.05)
+        shallow = st.selectbox(
+            "Hydroponic method", ["nft", "dwc", "aeroponic", "deep_bed"],
+            index=["nft", "dwc", "aeroponic", "deep_bed"].index(DEFAULTS["shallow_system"]),
+            format_func=lambda k: {"nft": "NFT film channels (6 tiers)",
+                                   "dwc": "Deep water culture (4 tiers)",
+                                   "aeroponic": "Aeroponic mist (8 tiers)",
+                                   "deep_bed": "Shallow substrate bed (2 tiers)"}[k],
+            help="Used for grains, leaves and legumes. Potatoes, sweet potatoes and peanuts "
+                 "always get a deep bed - they will not crop in a film channel.")
+        reg = st.slider("Share of canopy in regolith beds", 0.0, 0.5,
+                        DEFAULTS["regolith_share"], 0.01,
+                        help="Flat field growing in processed regolith. The medium is made on "
+                             "site so it launches almost nothing, but it is single-tier, "
+                             "thirsty, and yields about a fifth less than hydroponics.")
         with st.expander("Diet: share of staple calories"):
             diet = {k: st.slider(NICE[k], 0.0, 0.6, float(v), 0.02, key=f"diet_{k}") for k, v in DEFAULT_DIET.items()}
             veg = {k: st.slider(f"{NICE[k]} (g fresh/person/day)", 0, 300, int(v), 10, key=f"veg_{k}")
@@ -93,6 +107,7 @@ settings = dict(pop=int(pop), module=int(module), years=int(years), site_lit_fra
                 site_max_night_h=float(night), season_start=start, nuc_frac=float(nuc), battery_h=float(bat),
                 gh_ppe=float(ppe), gh_ppf_scale=float(ppf), gh_co2_ppm=float(co2), crop_food_frac=float(food),
                 ch4_burn=ch4, char_burn_surplus=bool(char), algae_led_kw_per_person=float(alg),
+                regolith_share=float(reg), shallow_system=shallow,
                 diet={k: float(v) for k, v in diet.items()}, veg_g_fresh={k: float(v) for k, v in veg.items()})
 
 
@@ -174,6 +189,21 @@ with tabs[1]:
         dl2["Shipped (kcal/person/day)"] = dl2["cum_food_import_kcal"].diff() / m["module_crew"]
         st.markdown("Crew calories: grown here vs shipped (start-up uses shipped food until harvests begin)")
         st.line_chart(dl2.iloc[1:], x="day", y=["Grown (kcal/person/day)", "Shipped (kcal/person/day)"], color=C[:2])
+    st.markdown("##### How the growing area is built")
+    g = st.columns(5)
+    g[0].metric("Canopy", f"{m['gh_canopy_m2']:,.0f} m²")
+    g[1].metric("Floor taken", f"{m['gh_floor_m2']:,.0f} m²", f"{m['gh_tiers_effective']:.2f} tiers")
+    g[2].metric("Pressurised volume", f"{m['gh_volume_m3']:,.0f} m³")
+    g[3].metric("Launched hardware", f"{m['mass_greenhouse_kg'] / 1000:,.1f} t")
+    g[4].metric("Made on site", f"{m['mass_greenhouse_local_kg'] / 1000:,.1f} t",
+                f"{m['gh_regolith_share'] * 100:.0f} % in regolith")
+    st.caption(f"Stacked hydroponics put {m['gh_tiers_effective']:.2f} tiers of canopy over every "
+               f"square metre of floor. Standing nutrient solution is "
+               f"{m['gh_solution_L']:,.0f} L, and the circulation pumps, aerators and misters draw "
+               f"{m['gh_aux_kw']:,.1f} kW on top of the grow lights. Regolith beds are single-tier "
+               "and their medium is processed on site, so they trade floor area and yield for "
+               "launch mass.")
+
     a, b = st.columns(2)
     with a:
         st.markdown("Crop food in store, module (kg dry)")

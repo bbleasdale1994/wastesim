@@ -161,6 +161,92 @@ CROPS = {
 }
 INEDIBLE_WATER = 0.90
 
+# ---------------------------------------------------------------------------
+# Growing systems
+# ---------------------------------------------------------------------------
+# How the crop is actually grown, which decides floor area, water inventory, hardware mass and a
+# small yield difference. Hydroponic systems stack in tiers, so a given canopy area needs a fraction
+# of the floor; a regolith bed is a single layer on the ground.
+#
+# Commercial vertical farms run 4-16+ tiers and use up to 95 % less water than field growing, with
+# 10-100x the yield per unit floor area (Agritecture, vertical-farming overview). NFT holds a film
+# only about 5 mm deep (Resh 2022), DWC a full reservoir, aeroponics almost none.
+# Regolith-based agriculture is treated in the literature as a secondary approach to hydroponics,
+# because lunar regolith is mechanically and chemically awkward as a substrate (Global Space
+# Review 2026), but it needs no launched growing medium and supplies some iron, potassium and
+# magnesium itself.
+#
+#   tiers        stacked growing layers (canopy m2 per floor m2)
+#   pitch_m      vertical spacing between tiers
+#   head_m       headroom above the top tier for access and air handling
+#   water_L_m2   standing solution or substrate water per m2 of canopy
+#   kg_m2        hardware per m2 of canopy: trays, racks, pumps, lights, plumbing (est.)
+#   local_mass   true when the growing medium is gathered on site, so it costs no launch mass
+#   yield_f      yield relative to the BVAD nominal, which was measured in solution culture (est.)
+#   aux_kw_m2    pumping, misting and aeration per m2 of canopy, on top of the lights (est.)
+#   deep         true when the system can take root and tuber crops
+GROW_SYSTEMS = {
+    "nft": dict(name="NFT (thin-film troughs)", tiers=6, pitch_m=0.40, head_m=0.8, water_L_m2=5.0,
+                kg_m2=25.0, local_mass=False, yield_f=1.00, aux_kw_m2=0.004, deep=False),
+    "dwc": dict(name="Deep water culture", tiers=4, pitch_m=0.45, head_m=0.8, water_L_m2=30.0,
+                kg_m2=40.0, local_mass=False, yield_f=1.02, aux_kw_m2=0.005, deep=False),
+    "aeroponic": dict(name="Aeroponic", tiers=8, pitch_m=0.35, head_m=0.8, water_L_m2=3.0,
+                      kg_m2=30.0, local_mass=False, yield_f=1.05, aux_kw_m2=0.012, deep=False),
+    "deep_bed": dict(name="Deep substrate bed", tiers=2, pitch_m=0.65, head_m=0.8, water_L_m2=60.0,
+                     kg_m2=90.0, local_mass=False, yield_f=0.97, aux_kw_m2=0.004, deep=True),
+    "regolith": dict(name="Regolith field bed", tiers=1, pitch_m=0.9, head_m=1.0, water_L_m2=150.0,
+                     kg_m2=420.0, local_mass=True, yield_f=0.80, aux_kw_m2=0.002, deep=True),
+}
+
+# Which system each crop goes in by default. Tubers and groundnuts need depth; grains and leafy
+# crops run in thin film; fruiting crops want a bigger root volume.
+CROP_SYSTEM = {
+    "wheat": "nft", "rice": "nft", "lettuce": "nft", "soybean": "dwc", "dry_bean": "dwc",
+    "tomato": "dwc", "white_potato": "deep_bed", "sweet_potato": "deep_bed", "peanut": "deep_bed",
+}
+
+
+def system_of(crop: str, assign: dict | None = None) -> str:
+    return (assign or {}).get(crop, CROP_SYSTEM.get(crop, "nft"))
+
+
+def layout(areas: dict, assign: dict | None = None, regolith_share: float = 0.0) -> dict:
+    """Turn canopy areas into floor area, volume, water inventory and hardware mass.
+
+    regolith_share moves that fraction of every crop able to take it (the deep-rooted ones, and
+    anything if the share is high) onto single-layer regolith beds."""
+    rows, tot = [], dict(canopy_m2=0.0, floor_m2=0.0, volume_m3=0.0, water_L=0.0,
+                         launch_kg=0.0, local_kg=0.0, aux_kw=0.0)
+    for crop, a in areas.items():
+        if a <= 0:
+            continue
+        parts = [(system_of(crop, assign), a * (1 - regolith_share))]
+        if regolith_share > 0:
+            parts.append(("regolith", a * regolith_share))
+        for sysname, ca in parts:
+            if ca <= 0:
+                continue
+            g = GROW_SYSTEMS[sysname]
+            floor = ca / g["tiers"]
+            vol = floor * (g["tiers"] * g["pitch_m"] + g["head_m"])
+            mass = ca * g["kg_m2"]
+            rows.append(dict(crop=crop, system=sysname, system_name=g["name"], canopy_m2=ca,
+                             tiers=g["tiers"], floor_m2=floor, volume_m3=vol,
+                             water_L=ca * g["water_L_m2"], mass_kg=mass, local=g["local_mass"],
+                             aux_kw=ca * g["aux_kw_m2"]))
+            tot["canopy_m2"] += ca; tot["floor_m2"] += floor; tot["volume_m3"] += vol
+            tot["water_L"] += ca * g["water_L_m2"]; tot["aux_kw"] += ca * g["aux_kw_m2"]
+            tot["local_kg" if g["local_mass"] else "launch_kg"] += mass
+    tot["tiers_effective"] = tot["canopy_m2"] / tot["floor_m2"] if tot["floor_m2"] else 0.0
+    return dict(rows=rows, totals=tot)
+
+
+def yield_factor(crop: str, assign: dict | None = None, regolith_share: float = 0.0) -> float:
+    """Canopy-weighted yield multiplier for a crop given how it is grown."""
+    g = GROW_SYSTEMS[system_of(crop, assign)]["yield_f"]
+    r = GROW_SYSTEMS["regolith"]["yield_f"]
+    return g * (1 - regolith_share) + r * regolith_share
+
 
 def crop(name):
     return CROPS[name]
@@ -289,12 +375,13 @@ class Greenhouse:
     the hour's gas, water and nutrient exchange and any harvest."""
 
     def __init__(self, areas: dict, co2_ppm=1200.0, stagger_d=7.0, rh=0.70, dark_resp_frac=0.5,
-                 warm_start=False, ppf_scale=1.0):
+                 warm_start=False, ppf_scale=1.0, yields: dict | None = None):
         self.areas = dict(areas)
         self.co2 = co2_ppm
         self.rh = rh
         self.dark_resp_frac = dark_resp_frac
         self.ppf_scale = ppf_scale
+        self.yields = dict(yields or {})      # crop -> yield multiplier for how it is grown
         self.cohorts: list[Cohort] = []
         for name, a in self.areas.items():
             if a <= 0:
@@ -369,7 +456,7 @@ class Greenhouse:
                 cqy_at(c, t, self.co2, c["ppf"] * self.ppf_scale) / max(cqy_max(c, self.co2, c["ppf"] * self.ppf_scale), 1e-9))
             r = (1 - light_frac) * self.dark_resp_frac * (1 - cue_at(c, t)) * gross_nom / 24 * co.area
             r = min(r, co.total / MWC * c["bcf"] if co.total > 0 else 0.0)
-            g = MWC * d / c["bcf"]                                                  # g dry
+            g = MWC * d / c["bcf"] * self.yields.get(co.crop, 1.0)                   # g dry
             nf = (c["xfrt"] * c["protein"] / 6.25 + (1 - c["xfrt"]) * c["res_n"]) if t >= c["tE"] else c["res_n"]
             pots.append((d, r, g, nf * g / 1000))
         need_c = sum(x[0] for x in pots if x) * 44.0 / 1000                         # kg CO2

@@ -4,7 +4,7 @@ params.py - every assumption in the closed-loop model, in one place
 Change a number here (or with a slider in the app) to change the model.
 Comments give the source or say when a value is a rough placeholder.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 # ---------------------------------------------------------------------------
@@ -129,6 +129,25 @@ class Params:
     x_set: float = 2.0                  # culture density kept by harvesting, g/L
     pbr_n_set: float = 0.10             # dissolved N kept in culture (floor), g N/L
     pbr_n_max: float = 0.30             # ceiling: above this make-up uses clean water, g N/L
+    # ---- crops on board -------------------------------------------------------------------------
+    # A full diet needs roughly 65 m2 of canopy per person, so a spacecraft grows a supplement, not
+    # a food supply: fresh salad and fruiting crops, the way Veggie and the Advanced Plant Habitat
+    # work on the ISS. Set crop_area_m2 above zero to switch it on.
+    crop_area_m2: float = 0.0
+    crop_mix: dict = field(default_factory=lambda: {"lettuce": 0.6, "tomato": 0.4})
+    crop_system: dict = field(default_factory=dict)   # crop -> growing system; empty uses the default
+    crop_co2_ppm: float = 1200.0
+    crop_ppe: float = 3.0              # grow-light efficacy, umol/J
+    crop_delivery: float = 0.90        # share of photons reaching the canopy
+    crop_ppf_scale: float = 1.0
+    crop_stagger_d: float = 7.0
+    crop_rh: float = 0.70
+    crop_dark_resp_frac: float = 0.5
+    crop_condensate_recovery: float = 0.998
+    crop_residue_to_ad: bool = True
+    crop_n_set_g_L: float = 0.15       # nitrogen held in the crop nutrient solution, g N/L
+    crop_cool_cop: float = 5.0
+
     # ---- elemental chemistry: Na, K, P, S and trace metals -------------------------------------
     # Human excretion, g/person/day. Urine N is already set above; these are the rest.
     # Rose et al. 2015, Crit Rev Environ Sci Technol 45:1827 (urine and feces characterisation):
@@ -201,6 +220,10 @@ class Params:
     # a selective recovery step (ion exchange / nanofiltration) that moves the ions the culture is
     # short of out of the liquor, leaving the ammonium behind.
     nutrient_dosing: bool = True
+    supplement_nutrients: bool = True  # when the loop cannot supply a nutrient, dose it from a carried
+                                       # store instead of starving the culture, and count its mass as a
+                                       # consumable. Micronutrients are tiny by mass (grams per day), so
+                                       # carrying them is far cheaper than designing around the shortage.
     dosing_kWh_per_kg: float = 20.0    # energy to concentrate and transfer the ions (est.)
     pbr_exchange: bool = False         # bleed culture liquid back to the liquor tank to make room for
                                        # nutrient make-up when the nitrogen ceiling would block it

@@ -15,6 +15,7 @@ import streamlit as st
 import math
 
 from params import LIGHT_TIERS
+from crops import CROPS
 from waste_sim import SPECIES, Params, daily, max_rods, pbr_geometry, pbr_vol_for_led, run_sim
 
 st.set_page_config(page_title="Waste Recovery Sim", layout="wide")
@@ -45,7 +46,8 @@ def opt_label():
             if b else None)
 
 
-SLIDER_KEYS = ["crew", "days", "species", "light_tier", "design_pfd", "rod_gap_m", "led_kw", "pbr_vol_L", "light_path_m", "x_set",
+SLIDER_KEYS = ["crop_area_m2", "crop_mix", "crop_co2_ppm", "crop_residue_to_ad",
+               "crew", "days", "species", "light_tier", "design_pfd", "rod_gap_m", "led_kw", "pbr_vol_L", "light_path_m", "x_set",
                "photoperiod_h", "ad_target_ts", "nit_max_frac", "algae_surplus_to_ad",
                "algae_na_cap_g", "ad_strip_per_d", "urine_vol", "nit_vol", "ad1_vol", "ad2_vol", "rec_vol",
                "nit_hrt", "ad1_hrt", "ad2_hrt", "drain_frac_per_day", "kh_d", "b0_feces",
@@ -103,6 +105,7 @@ def apply_preset():
     st.session_state["layout"] = layout_name(st.session_state["lit_area_factor"],
                                              st.session_state["internal_light_frac"])
     st.session_state["_alg_p_pct"] = round(st.session_state["algae_p_frac"] * 100, 2)
+    st.session_state["_crop_pick"] = sorted(st.session_state["crop_mix"])
     st.session_state["_tube_in"] = round(st.session_state["tube_d_m"] / 0.0254 * 2) / 2
     st.session_state["_rod_cm"] = round(st.session_state["rod_d_m"] * 100 * 2) / 2
     st.session_state["_gap_cm"] = round(st.session_state["rod_gap_m"] * 100 * 2) / 2
@@ -320,7 +323,22 @@ with st.sidebar:
         st.slider("Algae phosphorus content (% of dry mass)", 0.3, 1.5, key="_alg_p_pct", step=0.05,
                   help="Published dried Chlorella runs 0.06-1.3 %.")
 
+    with st.expander("Fresh crops (hydroponics)"):
+        st.caption("A small hydroponic rack fed with nitrified liquor from the loop. "
+                   "Set the area to 0 for an algae-only ship. Crops add oxygen and fresh "
+                   "food but also racks, lights, standing solution and volume.")
+        st.slider("Canopy area (m²)", 0.0, 120.0, key="crop_area_m2", step=5.0,
+                  help="Canopy, not floor: the racks are stacked, so the floor taken is a "
+                       "fraction of this.")
+        st.multiselect("Crops", sorted(CROPS), key="_crop_pick",
+                       help="Equal shares of the canopy. Leafy crops give the most oxygen per "
+                            "square metre; tubers need a deep bed and more volume.")
+        st.slider("CO₂ in the crop bay (ppm)", 400, 2000, key="crop_co2_ppm", step=50)
+        st.checkbox("Send crop residue to the digester", key="crop_residue_to_ad")
 
+
+pick = st.session_state.get("_crop_pick") or ["lettuce", "tomato"]
+st.session_state["crop_mix"] = {c: 1.0 / len(pick) for c in pick}
 st.session_state["algae_p_frac"] = st.session_state.get("_alg_p_pct", 0.88) / 100
 p = Params(**{k: st.session_state[k] for k in SLIDER_KEYS})
 
@@ -581,9 +599,47 @@ st.markdown(
 # ---------------------------------------------------------------------------
 # Tabs
 # ---------------------------------------------------------------------------
-t1, t2, t3, t4, t9, t8, t7, t5, t6 = st.tabs(["Tanks", "Gases", "Algae", "Water & nutrients",
-                                              "Chemistry", "Consumables", "Biochar",
-                                              "Power & cooling", "Data"])
+t1, t2, t3, t10, t4, t9, t8, t7, t5, t6 = st.tabs(["Tanks", "Gases", "Algae", "Crops",
+                                                   "Water & nutrients", "Chemistry",
+                                                   "Consumables", "Biochar",
+                                                   "Power & cooling", "Data"])
+
+with t10:
+    if not r.get("crop_area_m2"):
+        st.info("No crops on board. Set a canopy area under **Fresh crops (hydroponics)** "
+                "in the sidebar to add a hydroponic rack.")
+    else:
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Crop O₂", f"{r['crop_o2_kg_d']:.2f} kg/day",
+                  f"{r['crop_o2_share'] * 100:.1f} % of crew demand")
+        c2.metric("Fresh food", f"{r['crop_eaten_g_d']:.0f} g dry/day",
+                  f"{r['crop_kcal_per_person_d']:.0f} kcal/person/day")
+        c3.metric("Crop power", f"{r['crop_kw']:.2f} kW")
+        c4.metric("Residue to digester", f"{r['crop_residue_g_d']:.0f} g/day")
+
+        st.markdown("##### What the rack costs")
+        g1, g2, g3, g4 = st.columns(4)
+        g1.metric("Canopy", f"{r['crop_area_m2']:.0f} m²")
+        g2.metric("Floor taken", f"{r['crop_floor_m2']:.1f} m²",
+                  f"{r['crop_tiers']:.1f} tiers")
+        g3.metric("Pressurised volume", f"{r['crop_volume_m3']:.1f} m³")
+        g4.metric("Hardware", f"{r['crop_hardware_kg']:.0f} kg",
+                  f"+{r['crop_solution_L']:.0f} L standing solution")
+        st.caption("Canopy is the lit growing area; the racks are stacked, so the floor taken "
+                   "is the canopy divided by the number of tiers. Hardware, volume and the "
+                   "standing solution are all counted in the ESM total.")
+
+        st.markdown("##### Growing system per crop")
+        st.dataframe({"crop": list(r["crop_systems"]),
+                      "system": list(r["crop_systems"].values())},
+                     use_container_width=True, hide_index=True)
+
+        st.markdown("##### Gas exchange")
+        st.caption("Crops take CO₂ and give O₂ like the algae, but they also respire in the "
+                   "dark; the figures above are the net over the whole photoperiod.")
+        e1, e2 = st.columns(2)
+        e1.metric("CO₂ taken", f"{r['crop_co2_kg_d']:.2f} kg/day")
+        e2.metric("Transpiration recovered", f"{r['crop_transpiration_L_d']:.1f} L/day")
 
 with t1:
     unit = st.radio("Show tank levels as", ["Litres", "% full"], horizontal=True, key="tank_units",
