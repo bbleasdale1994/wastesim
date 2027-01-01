@@ -53,7 +53,15 @@ NA, POT, PO4, ORGP, SO4, SULF, ORGS = range(18, 25)   # POT = potassium (K is th
 # trace metals: enzyme cofactors. FE/NI/CO are needed by the methanogens (F430, corrinoids,
 # hydrogenases); MO is needed for nitrate reductase, so without it algae cannot use nitrate.
 FE, NI, CO, MO = range(25, 29)
-NC = 29
+# Magnesium is the atom at the centre of chlorophyll and manganese sits in the
+# oxygen-evolving complex of photosystem II, so an algae-based oxygen system
+# cannot be balanced without them. Selenium and tungsten are methanogen enzyme
+# cofactors that wash out of the biomass as salinity rises. Boron has a narrow
+# band between deficiency and toxicity in recirculating crop solution, and
+# chloride is the counter-ion that closes the salt balance.
+# W is already water, so tungsten is TUN.
+MG, CA, MN, ZN, CU, SE, TUN, B, CL = range(29, 38)
+NC = 38
 COMP_NAMES = ["water", "vs_degradable", "vs_inert", "ash", "other_salts",
               "ch4_potential_m3", "vfa_as_ch4_m3", "urea_N", "ammonium_N",
               "nitrate_N", "organic_N", "biochar",
@@ -63,11 +71,22 @@ COMP_NAMES = ["water", "vs_degradable", "vs_inert", "ash", "other_salts",
               "organic_S", "iron", "nickel", "cobalt", "molybdenum"]
 VSD_POOLS = (VSD, VSDA, VSDC, VSDP)
 CH4P_POOLS = (CH4P, CH4PA, CH4PC, CH4PP)
-METALS = (FE, NI, CO, MO)
+# every element carried per-unit-mass through excretion, digestion and uptake.
+# Not all are metals; they share one code path.
+METALS = (FE, NI, CO, MO, MG, CA, MN, ZN, CU, SE, TUN, B, CL)
+# The subset whose scarcity is allowed to slow methanogenesis. Selenium and tungsten
+# are genuine methanogen cofactors and are tracked because salinity washes them out of
+# the biomass, but the loop has no source of either: the crew excrete almost no
+# selenium and no tungsten at all. The literature treats both as a dose to be added,
+# not an ambient supply, and Munoz Sierra 2017 recovered activity by dosing tungsten
+# rather than by conserving it. Gating on them would throttle the digester to nothing
+# (methane falls to 0.58 m3/d, a metal_limit of 0.005), which is an artefact of having
+# no dosing route rather than a result. So they are reported and not yet limiting.
+METH_COFACTORS = ("fe", "ni", "co")
 ELEMENT_OF = {PO4: "p", SO4: "s", POT: "k", NA: "na", FE: "fe", NI: "ni", CO: "co", MO: "mo"}
-METAL_NAMES = ("fe", "ni", "co", "mo")
+METAL_NAMES = ("fe", "ni", "co", "mo", "mg", "ca", "mn", "zn", "cu", "se", "tun", "b", "cl")
 # every pool that is a dissolved ion or salt (counts toward TDS and leaves in blowdown)
-DISSOLVED = (SALT, NA, POT, PO4, SO4, SULF)
+DISSOLVED = (SALT, NA, POT, PO4, SO4, SULF, MG, CA, CL)
 
 
 CH4_KG_PER_M3 = 0.717       # methane gas density at 0 C, 1 atm (volumes here are at 0 C, 1 atm)
@@ -79,13 +98,15 @@ LCH4_KG_PER_L = 0.4226      # liquid methane at its boiling point (-162 C, 1 atm
 def vol_of(c: np.ndarray) -> float:
     """Liquid volume in L (water + suspended/dissolved solids, density ~1)."""
     return float(c[W] + c[VSD] + c[VSDA] + c[VSDC] + c[VSDP] + c[VSI] + c[ASH] + c[SALT] + c[CHAR]
-                 + c[NA] + c[POT] + c[PO4] + c[ORGP] + c[SO4] + c[SULF] + c[ORGS] + c[[FE, NI, CO, MO]].sum())
+                 + c[NA] + c[POT] + c[PO4] + c[ORGP] + c[SO4] + c[SULF] + c[ORGS]
+                 + c[list(METALS)].sum())
 
 
 def dissolved_kg(c: np.ndarray) -> float:
     """Approximate dissolved salts + N species mass (for TDS limits)."""
     return float(c[SALT] + c[TAN] * 18 / 14 + c[NO3] * 62 / 14 + c[UREA] * 60 / 28
-                 + c[NA] + c[POT] + c[PO4] * 95 / 31 + c[SO4] * 96 / 32 + c[SULF] * 34 / 32)
+                 + c[NA] + c[POT] + c[PO4] * 95 / 31 + c[SO4] * 96 / 32 + c[SULF] * 34 / 32
+                 + c[MG] + c[CA] + c[CL])
 
 
 def n_total(c: np.ndarray) -> float:
@@ -295,6 +316,8 @@ class System:
         # stores and accumulators
         self.co2 = p.co2_store_init_kg
         self.co2_peak = self.co2
+        self.algae_na_mM = 0.0       # culture sodium, set each light hour
+        self.algae_sal_f = 1.0       # salinity factor on algal growth
         self.water = max(p.water_store_init_L, p.water_reserve_L)   # start with the reserve full
         self.food = 0.0                    # kg dry edible algae
         self.char = 0.0                    # kg biochar in store
@@ -320,18 +343,13 @@ class System:
                         n_excreted=0.0, n_overflow=0.0, n_eaten=0.0,
                         p_excreted=0.0, k_excreted=0.0, s_excreted=0.0, na_excreted=0.0,
                         p_overflow=0.0, k_overflow=0.0, s_overflow=0.0, na_overflow=0.0,
-                        fe_excreted=0.0, ni_excreted=0.0, co_excreted=0.0, mo_excreted=0.0,
-                        fe_overflow=0.0, ni_overflow=0.0, co_overflow=0.0, mo_overflow=0.0,
                         flow_ad1=0.0, flow_ad2=0.0, flow_nit=0.0, flow_urine=0.0, flow_rec=0.0,
                         water_out=0.0, rxn_water=0.0, cake_water_lost=0.0, brine_water_lost=0.0,
                         brine_salt=0.0, cake_dry=0.0, char_cake=0.0, char_waste=0.0, char_dosed=0.0,
                         s_reduced=0.0, ch4_lost_to_srb=0.0, h2s_gas_S=0.0,
-                        fe_lost=0.0, ni_lost=0.0, co_lost=0.0, mo_lost=0.0,
                         p_lost=0.0, k_lost=0.0, s_lost=0.0, na_lost=0.0, na_purged=0.0,
                         fert_P=0.0, fert_K=0.0, p_eaten=0.0, k_eaten=0.0, s_eaten=0.0,
                         s_exported=0.0, na_exported=0.0, p_exported=0.0, k_exported=0.0,
-                        fe_exported=0.0, ni_exported=0.0, co_exported=0.0, mo_exported=0.0,
-                        fe_eaten=0.0, ni_eaten=0.0, co_eaten=0.0, mo_eaten=0.0,
                         pyro_volatiles=0.0, waste_water_in=0.0, crew_water_in=0.0,
                         fert_water_lost=0.0, fert_solid=0.0,
                         cons_ad_kg=0.0, cons_pyro_kg=0.0, char_cons=0.0, cons_water_in=0.0, te_kg=0.0,
@@ -342,7 +360,12 @@ class System:
                         crop_edible=0.0, crop_inedible=0.0, crop_eaten=0.0,
                         crop_kcal_eaten=0.0, packaged_kcal=0.0,
                         p_supplement=0.0, k_supplement=0.0, s_supplement=0.0, na_supplement=0.0,
-                        fe_supplement=0.0, ni_supplement=0.0, co_supplement=0.0, mo_supplement=0.0)
+                        # every per-element counter, for every tracked element. Derived
+                        # rather than listed, so that adding an element to METAL_NAMES
+                        # cannot leave one of its counters behind.
+                        **{f"{nm}_{fam}": 0.0 for nm in METAL_NAMES
+                           for fam in ("lost", "eaten", "excreted", "exported",
+                                       "overflow", "supplement")})
         self.log = []
         self._h2s_ppm = []
         # optional on-board crops (a salad machine, not a food supply)
@@ -386,9 +409,13 @@ class System:
         c[SO4] = p.urine_s_cmd / 1000 * f               # as sulfate-S
         for idx, nm in zip(METALS, METAL_NAMES):
             c[idx] = getattr(p, f"urine_{nm}_mg") / 1e6 * f
-        named = un_kg * 60 / 28 + c[NA] + c[POT] + c[PO4] + c[SO4]
-        c[SALT] = max(solids - named, 0.10 * solids)    # the rest: chloride, creatinine, counter-ions
-        c[W] = mass - c[SALT] - c[NA] - c[POT] - c[PO4] - c[SO4] - c[[FE, NI, CO, MO]].sum()
+        named = (un_kg * 60 / 28 + c[NA] + c[POT] + c[PO4] + c[SO4]
+                 + c[list(METALS)].sum())
+        # chloride used to sit inside this lumped pool; now that it is named, the
+        # residual shrinks by the same amount and the solids balance still closes
+        c[SALT] = max(solids - named, 0.10 * solids)    # the rest: creatinine, counter-ions
+        c[W] = (mass - c[SALT] - c[NA] - c[POT] - c[PO4] - c[SO4]
+                - c[list(METALS)].sum())
         return c
 
     def feces_event(self, mass):
@@ -414,7 +441,7 @@ class System:
             c[idx] = getattr(p, f"feces_{nm}_mg") / 1e6 * f
         # these minerals are part of the measured total solids, so take them out of the ash
         c[ASH] = max(0.0, c[ASH] - c[ORGP] - c[PO4] - c[SO4] - c[NA] - c[POT]
-                     - c[[FE, NI, CO, MO]].sum())
+                     - c[list(METALS)].sum())
         c[VSD] = max(0.0, c[VSD] - c[ORGS])      # protein sulfur is part of the volatile solids
         c[W] = mass - ts
         return c
@@ -435,7 +462,7 @@ class System:
             c[idx] = dry_kg * getattr(p, f"algae_{nm}_frac")
         # the mineral elements come out of the ash and the protein sulfur out of the volatile
         # solids, so that the stream still adds up to its dry mass
-        c[ASH] = max(0.0, c[ASH] - c[ORGP] - c[POT] - c[[FE, NI, CO, MO]].sum())
+        c[ASH] = max(0.0, c[ASH] - c[ORGP] - c[POT] - c[list(METALS)].sum())
         c[VSDA] = max(0.0, c[VSDA] - c[ORGS])
         c[W] = water_kg
         return c
@@ -615,7 +642,18 @@ class System:
         s_gL = c[SULF] * 1000 / v                      # dissolved sulfide, g/L
         ch_gL = c[CHAR] * 1000 / v                     # biochar, g/L
         free_frac = 1.0 / (1.0 + s_gL / p.ks_sulfide_gL + ch_gL / p.ks_char_gL)
-        return {nm: float(c[i]) * free_frac * 1e6 / v for i, nm in zip((FE, NI, CO), ("fe", "ni", "co"))}
+        # Sodium competes for the exchangeable and organic-sulfide sites the trace
+        # metals occupy, and the displaced metal leaves with the effluent rather than
+        # staying available to the biomass. Munoz Sierra 2017 found the metals in a
+        # saline AnMBR "not bioavailable at high salinity" and had to double the
+        # micronutrient dose to recover COD removal at 10 g Na/L, which is where this
+        # factor is pinned at one half.
+        na_f = 1.0
+        if p.na_washes_metals:
+            na_gL = c[NA] * 1000 / v
+            na_f = 1.0 / (1.0 + na_gL / p.ki_na_metal_gL)
+        return {nm: float(c[i]) * free_frac * na_f * 1e6 / v
+                for i, nm in zip((FE, NI, CO, SE, TUN), ("fe", "ni", "co", "se", "tun"))}
 
     def metal_limit(self, v):
         """Monod limitation of methanogenesis by the scarcest cofactor metal."""
@@ -624,10 +662,25 @@ class System:
             return 1.0
         m = self.metal_free(v.c, v.vol)
         lim = 1.0
-        for nm in ("fe", "ni", "co"):
+        for nm in METH_COFACTORS:
             km = getattr(p, f"km_{nm}_mg_L")
             lim = min(lim, m[nm] / (m[nm] + km))
         return lim
+
+    def na_limit(self, v):
+        """Direct sodium inhibition of methanogenesis.
+
+        Shaped to the three points Munoz Sierra 2017 reports for specific
+        methanogenic activity: a maximum near 6 g Na/L, half of it at about
+        23 g Na/L, and near-complete inhibition by 34 g Na/L. A Hill exponent of
+        3 passes through all three (0.98, 0.50, 0.24 respectively), which a
+        first-order term could not: that would already cost 21 % at the optimum.
+        """
+        p = self.p
+        if not p.na_inhibits_meth:
+            return 1.0
+        na_gL = v.c[NA] * 1000 / max(v.vol, 1e-6)
+        return 1.0 / (1.0 + (na_gL / p.ki_na_meth_gL) ** p.n_na_meth)
 
     def c_of(self, c):
         """Carbon (kg) in a stream, from each solids pool's carbon content (for the feed C/N)."""
@@ -924,8 +977,10 @@ class System:
                 inhib_s = 1.0 / (1.0 + h2s_mg_L / p.ki_h2s_mg_L)
                 # ---- trace metals: cofactors for the methanogen enzymes ----
                 m_lim = self.metal_limit(v)
+                # ---- and sodium inhibits them directly ----
+                na_lim = self.na_limit(v)
                 k = (p.k_meth_d * (1 + p.char_max_meth_boost * f) / 24 * inhib * inhib_s * m_lim
-                     * (p.acid_stage_meth_frac if stage == 1 else 1.0))
+                     * na_lim * (p.acid_stage_meth_frac if stage == 1 else 1.0))
                 dm = v.c[VFA] * (1 - math.exp(-k))
                 v.c[VFA] -= dm
                 ch4 += dm
@@ -947,9 +1002,12 @@ class System:
             e["strip"] = stripped * p.strip_kWh_per_kgN
         biogas_co2 = ch4 * (1 - p.ch4_frac_biogas) / p.ch4_frac_biogas * 1.964
         biogas_m3 = ch4 / p.ch4_frac_biogas
-        if biogas_m3 > 1e-12:
-            h2s_ppm = h2s_gas / 32.06 * 22.414 / biogas_m3 * 1e6
-            self._h2s_ppm = [h2s_ppm]
+        # Keep the two masses, not their hourly ratio. An hour that makes almost no gas
+        # gives a meaningless ppm, and averaging those hourly ratios is meaningless too,
+        # so the concentration is worked out from mission totals in summarize() and the
+        # peak from 24-hour blocks. This list used to be rebuilt rather than appended,
+        # which hid the problem by reporting only the last hour of the run.
+        self._h2s_ppm.append((h2s_gas, biogas_m3))
         self.cum["h2s_gas_S"] += h2s_gas
         self.cum["ch4_m3"] += ch4
         e["comp"] = ch4 * p.ch4_compress_kWh_per_m3
@@ -1119,6 +1177,24 @@ class System:
                 s = self.co2 / co2_need; limit = "CO2"
             fe_mg_L = self.pbr.c[FE] * 1e6 / max(self.pbr.vol, 1e-9)
             fe_f = fe_mg_L / (fe_mg_L + p.km_fe_alg_mg_L)
+            # ---- salinity ----
+            # Pinto 2025 added NaCl to C. vulgaris at 150 mM and 300 mM and found no
+            # statistically significant change in specific growth rate at either, so
+            # the growth penalty starts only above the highest concentration tested.
+            # El-Sayed 2015 reports survival to 0.8 M with dry weight falling
+            # progressively, which sets the slope beyond it. What does change inside
+            # the tested range is amino-acid content, and that is flagged rather than
+            # applied: the tables giving the size of the loss were not available.
+            na_mM = self.pbr.c[NA] * 1e6 / max(self.pbr.vol, 1e-9) / 22.99
+            self.algae_na_mM = float(na_mM)
+            sal_f = 1.0
+            if p.na_inhibits_algae and na_mM > p.na_alg_thresh_mM:
+                sal_f = 1.0 / (1.0 + ((na_mM - p.na_alg_thresh_mM) / p.ki_na_alg_mM) ** 2)
+            self.algae_sal_f = float(sal_f)
+            if sal_f < 0.999:
+                s *= sal_f
+                if sal_f < 0.9:
+                    limit = "Na"
             # which nutrient would bind first, whether or not it is allowed to
             self.nutrient_headroom = dict(
                 P=float(self.pbr.c[PO4] / max(p_need, 1e-15)),
@@ -1552,8 +1628,9 @@ def summarize(p: Params, s: System, df: pd.DataFrame) -> dict:
         s_in_g_d=s.cum["s_excreted"] / p.days * 1000,
         s_reduced_g_d=s.cum["s_reduced"] / p.days * 1000,
         ch4_lost_to_srb_m3_d=s.cum["ch4_lost_to_srb"] / p.days,
-        h2s_biogas_ppm=float(np.mean(s._h2s_ppm)) if s._h2s_ppm else 0.0,
-        h2s_needs_scrubber=bool(s._h2s_ppm and np.mean(s._h2s_ppm) > p.sofc_h2s_limit_ppm),
+        h2s_biogas_ppm=_h2s_ppm_mean(s),
+        h2s_biogas_ppm_peak=_h2s_ppm_peak(s),
+        h2s_needs_scrubber=bool(_h2s_ppm_mean(s) > p.sofc_h2s_limit_ppm),
         ad2_sulfide_mg_L=float(np.mean([v.c[SULF] * 1e6 / max(v.vol, 1e-9) for v in s.ad2.vessels()])),
         ad2_free_h2s_mg_L=float(np.mean([v.c[SULF] * s._h2s_f * 34 / 32 * 1e6 / max(v.vol, 1e-9)
                                          for v in s.ad2.vessels()])),
@@ -1561,9 +1638,18 @@ def summarize(p: Params, s: System, df: pd.DataFrame) -> dict:
         **{f"ad2_{nm}_mg_L": float(np.mean([s.metal_free(v.c, v.vol)[nm] for v in s.ad2.vessels()]))
            for nm in ("fe", "ni", "co")},
         metal_limit_factor=float(np.mean([s.metal_limit(v) for v in s.ad2.vessels()])),
+        na_limit_factor=float(np.mean([s.na_limit(v) for v in s.ad2.vessels()])),
+        ad2_na_g_L=float(np.mean([v.c[NA] * 1000 / max(v.vol, 1e-9) for v in s.ad2.vessels()])),
+        algae_na_mM=float(s.algae_na_mM),
+        algae_na_g_L=float(s.algae_na_mM * 22.99 / 1000),
+        algae_salinity_factor=float(s.algae_sal_f),
+        # the concentration above which amino-acid losses have been measured, not a
+        # growth limit: flagged so a long mission does not pass it unnoticed
+        algae_aa_risk=bool(s.algae_na_mM > p.na_alg_aa_mM),
+        na_limited_frac=(w["limit"] == "Na").sum() / max(1, (w["limit"] != "dark").sum()),
         # what the loop could not supply and a mission would have to carry, g/day
         **{f"{el}_supplement_g_d": s.cum[f"{el}_supplement"] / p.days * 1000
-           for el in ("p", "k", "s", "fe", "ni", "co", "mo")},
+           for el in ("p", "k", "s") + METAL_NAMES},
         **{f"{el}_lost_g_d": s.cum[f"{el}_lost"] / p.days * 1000 for el in ("p", "k", "s", "na")},
         na_purged_g_d=s.cum["na_purged"] / p.days * 1000,
         nutrients_dosed_g_d=s.cum["nutrients_dosed"] / p.days * 1000,
@@ -1743,7 +1829,8 @@ def esm(p: Params, s: System, res: dict) -> dict:
     # crew paper, wipes and PHA containers replace items launched anyway unless told otherwise
     cons_items = 0.0 if p.consumables_replace_existing else s.cum["cons_dry_kg"] / p.days
     # micronutrients the loop could not supply have to be carried too
-    supp = sum(s.cum[f"{el}_supplement"] for el in ("p", "k", "s", "fe", "ni", "co", "mo")) / p.days
+    supp = sum(s.cum[f"{el}_supplement"]
+               for el in ("p", "k", "s") + METAL_NAMES) / p.days
     consumables = (res["base_kg"] / p.days + o2_extra + res["te_g_d"] / 1000 + cons_items + supp
                    + res["water_short_steady_L"] / p.steady_days) * p.mission_days
     power_cool = kw * p.peq_kg_per_kw + cool * p.ceq_kg_per_kw
@@ -1757,6 +1844,37 @@ def esm(p: Params, s: System, res: dict) -> dict:
                 pbr_area_m2=area, pbr_wall_area_m2=wall, pressurized_m3=vol_m3,
                 pbr_bay_m3=g["bay_m3"], n_tubes=g["n_tubes"], area_per_L_cm2=area / max(p.pbr_vol_L, 1e-9) * 1e4,
                 **light_depth(p))
+
+
+def _h2s_ppm_mean(s) -> float:
+    """Mission-mean H2S in the biogas, in ppmv, from the two totals."""
+    if not s._h2s_ppm:
+        return 0.0
+    sulfur = sum(a for a, _ in s._h2s_ppm)
+    gas = sum(b for _, b in s._h2s_ppm)
+    if gas <= 1e-12:
+        return 0.0
+    return float(sulfur / 32.06 * 22.414 / gas * 1e6)
+
+
+def _h2s_ppm_peak(s) -> float:
+    """Worst 24-hour block, which is what a sorbent bed has to survive."""
+    if not s._h2s_ppm:
+        return 0.0
+    total_gas = sum(b for _, b in s._h2s_ppm)
+    days = max(1, len(s._h2s_ppm) // 24)
+    # a day that made almost no gas has no meaningful concentration: during
+    # commissioning, and whenever the digesters are blocked, a trace of stripped
+    # sulfide divided by nearly zero gas reads as millions of ppm
+    floor = 0.10 * total_gas / days
+    peak = 0.0
+    for i in range(0, len(s._h2s_ppm), 24):
+        day = s._h2s_ppm[i:i + 24]
+        sulfur = sum(a for a, _ in day)
+        gas = sum(b for _, b in day)
+        if gas > floor:
+            peak = max(peak, sulfur / 32.06 * 22.414 / gas * 1e6)
+    return float(peak)
 
 
 def pbr_geometry(p: Params) -> dict:

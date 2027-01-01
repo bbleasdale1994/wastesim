@@ -261,6 +261,61 @@ class Params:
     km_mo_alg_ug_L: float = 1.0        # half-saturation for Mo in the culture, ug/L (est.)
     km_fe_alg_mg_L: float = 0.05       # half-saturation for Fe in the culture, mg/L (est.)
 
+    # ---- sodium: what salinity does to each stage ----------------------------
+    na_inhibits_meth: bool = True
+    ki_na_meth_gL: float = 23.0        # Na at which specific methanogenic activity halves
+    n_na_meth: float = 3.0             # Hill exponent; see System.na_limit for the fit
+    na_washes_metals: bool = True
+    ki_na_metal_gL: float = 10.0       # Na at which trace-metal bioavailability halves
+    na_inhibits_algae: bool = True
+    na_alg_thresh_mM: float = 300.0    # highest Na tested with no change in algal growth rate
+    ki_na_alg_mM: float = 300.0        # width of the decline above that threshold
+    na_alg_aa_mM: float = 150.0        # Na above which amino-acid losses have been measured
+
+    # ---- the added elements --------------------------------------------------
+    # Excretion is split urine/feces the way absorption dictates: magnesium,
+    # calcium, manganese, zinc and copper are poorly absorbed or returned in bile,
+    # so most of the dietary intake leaves in feces. Tungsten is not a human
+    # nutrient and arrives only as a digester supplement. Values are nominal adult
+    # intakes apportioned by typical absorbed fraction (est.).
+    urine_mg_mg: float = 100.0
+    feces_mg_mg: float = 220.0
+    urine_ca_mg: float = 175.0
+    feces_ca_mg: float = 825.0
+    urine_mn_mg: float = 0.02
+    feces_mn_mg: float = 2.20
+    urine_zn_mg: float = 0.50
+    feces_zn_mg: float = 10.20
+    urine_cu_mg: float = 0.03
+    feces_cu_mg: float = 0.85
+    urine_se_mg: float = 0.035
+    feces_se_mg: float = 0.015
+    urine_tun_mg: float = 0.0          # tungsten is dosed, not excreted
+    feces_tun_mg: float = 0.0
+    urine_b_mg: float = 1.00
+    feces_b_mg: float = 0.20
+    urine_cl_mg: float = 5800.0        # pairs with the 4.0 g/d of urinary sodium
+    feces_cl_mg: float = 200.0
+
+    # Chlorella dry-mass fractions for the added elements (est.; magnesium is the
+    # chlorophyll requirement, manganese the photosystem II cluster)
+    algae_mg_frac: float = 3.5e-3
+    algae_ca_frac: float = 1.5e-3
+    algae_mn_frac: float = 5.0e-5
+    algae_zn_frac: float = 3.0e-5
+    algae_cu_frac: float = 5.0e-6
+    algae_se_frac: float = 1.0e-6
+    algae_tun_frac: float = 1.0e-9
+    algae_b_frac: float = 2.0e-6
+    algae_cl_frac: float = 5.0e-4
+
+    # Half-saturation for the two added methanogen cofactors. Tungsten's optimum is
+    # narrow: Munoz Sierra 2017 gained 17 % of specific methanogenic activity at
+    # 0.5 mg W/L but lost activity above 1 mg/L, so this is a floor, not a target.
+    km_se_mg_L: float = 0.002
+    km_tun_mg_L: float = 0.005
+
+
     tds_max: float = 15.0               # salt limit in culture, g/L (blowdown above)
     pq_nh4: float = 1.05                # O2/CO2 molar ratio on ammonium
     pq_no3: float = 1.30                # O2/CO2 molar ratio on nitrate
