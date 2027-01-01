@@ -71,6 +71,8 @@ DISSOLVED = (SALT, NA, POT, PO4, SO4, SULF)
 
 
 CH4_KG_PER_M3 = 0.717       # methane gas density at 0 C, 1 atm (volumes here are at 0 C, 1 atm)
+C_PER_CO2 = 12.011 / 44.009  # kg of carbon per kg of CO2
+C_PER_CH4 = 12.011 / 16.043  # kg of carbon per kg of CH4
 LCH4_KG_PER_L = 0.4226      # liquid methane at its boiling point (-162 C, 1 atm)
 
 
@@ -292,6 +294,7 @@ class System:
 
         # stores and accumulators
         self.co2 = p.co2_store_init_kg
+        self.co2_peak = self.co2
         self.water = max(p.water_store_init_L, p.water_reserve_L)   # start with the reserve full
         self.food = 0.0                    # kg dry edible algae
         self.char = 0.0                    # kg biochar in store
@@ -310,6 +313,7 @@ class System:
 
         self.cum = dict(ch4_m3=0.0, o2_algae=0.0, o2_demand=0.0, o2_deficit=0.0,
                         o2_surplus=0.0, co2_vented=0.0, co2_fixed=0.0, biomass=0.0,
+                        co2_crew=0.0, co2_biogas=0.0, co2_resp=0.0,
                         food_eaten=0.0, food_to_ad=0.0, overflow=0.0, urine_overflow=0.0,
                         n_lost=0.0, sludge=0.0, base_kg=0.0, water_short=0.0,
                         energy_kWh=0.0, fert_L=0.0, fert_N=0.0, makeup_water=0.0,
@@ -508,6 +512,7 @@ class System:
         o2_org = (f[VFA] * 2.857 + (f[VSD] + f[VSDA]) * 1.42 + f[VSDC] * 1.185 + f[VSDP] * 1.67)
         self._crop_o2_use += o2_org
         self.co2 += o2_org * 44 / 32
+        self.cum["co2_resp"] += o2_org * 44 / 32
         f[W] += 0.5625 * o2_org; self.cum["rxn_water"] += 0.5625 * o2_org
         for k in (VFA,) + VSD_POOLS + CH4P_POOLS:
             f[k] = 0
@@ -1283,6 +1288,7 @@ class System:
             o2_org = (f[VFA] * 2.857 + (f[VSD] + f[VSDA]) * 1.42 + f[VSDC] * 1.185 + f[VSDP] * 1.67
                       + f[CH4P] * 0)
             self.co2 += o2_org * 44 / 32
+            self.cum["co2_resp"] += o2_org * 44 / 32
             f[W] += 0.5625 * o2_org; self.cum["rxn_water"] += 0.5625 * o2_org   # oxidation makes water
             for k in (VFA,) + VSD_POOLS + CH4P_POOLS:
                 f[k] = 0
@@ -1324,10 +1330,16 @@ class System:
         # 6. gases ----------------------------------------------------------------
         crew_o2 = p.crew * self.o2_h[hod]
         crew_co2 = p.crew * self.co2_h[hod]
+        self.cum["co2_crew"] += crew_co2
+        self.cum["co2_biogas"] += biogas_co2 * p.biogas_co2_capture
         self.co2 += crew_co2 + biogas_co2 * p.biogas_co2_capture
-        if self.co2 > p.co2_store_max_kg:
+        # a negative cap means no cap: the surplus is kept, not thrown overboard.
+        # co2_peak is then the tank the mission actually has to carry.
+        if p.co2_store_max_kg >= 0 and self.co2 > p.co2_store_max_kg:
             self.cum["co2_vented"] += self.co2 - p.co2_store_max_kg
             self.co2 = p.co2_store_max_kg
+        if self.co2 > self.co2_peak:
+            self.co2_peak = self.co2
         o2_alg += getattr(self, "_crop_o2_made", 0.0)
         o2_org += getattr(self, "_crop_o2_use", 0.0)
         o2_net = o2_alg - o2_org
@@ -1470,6 +1482,38 @@ def summarize(p: Params, s: System, df: pd.DataFrame) -> dict:
         n_lost_g_d=s.cum["n_lost"] / p.days * 1000,
         fert_L_d=s.cum["fert_L"] / p.days,
         fert_N_g_d=s.cum["fert_N"] / p.days * 1000,
+        # ---- carbon ledger (kg C per day unless stated) ----------------------
+        # Everything the crew and the reactors put into the gas phase, where it
+        # goes, and what is left over once the plants and the methane have taken
+        # their share. CO2 -> C is 12.011/44.009; CH4 -> C is 12.011/16.043.
+        c_crew_kg_d=s.cum["co2_crew"] * C_PER_CO2 / p.days,
+        c_biogas_co2_kg_d=s.cum["co2_biogas"] * C_PER_CO2 / p.days,
+        c_biogas_ch4_kg_d=s.cum["ch4_m3"] * CH4_KG_PER_M3 * C_PER_CH4 / p.days,
+        c_respiration_kg_d=s.cum["co2_resp"] * C_PER_CO2 / p.days,
+        c_reactor_kg_d=(s.cum["co2_biogas"] * C_PER_CO2
+                        + s.cum["ch4_m3"] * CH4_KG_PER_M3 * C_PER_CH4) / p.days,
+        c_output_total_kg_d=(s.cum["co2_crew"] * C_PER_CO2
+                             + s.cum["co2_biogas"] * C_PER_CO2
+                             + s.cum["co2_resp"] * C_PER_CO2
+                             + s.cum["ch4_m3"] * CH4_KG_PER_M3 * C_PER_CH4) / p.days,
+        c_fixed_algae_kg_d=s.cum["co2_fixed"] * C_PER_CO2 / p.days,
+        c_fixed_crops_kg_d=s.cum["crop_co2"] * C_PER_CO2 / p.days,
+        c_fixed_total_kg_d=(s.cum["co2_fixed"] + s.cum["crop_co2"]) * C_PER_CO2 / p.days,
+        c_to_methane_kg_d=s.cum["ch4_m3"] * CH4_KG_PER_M3 * C_PER_CH4 / p.days,
+        c_to_char_kg_d=s.cum["char_waste"] * p.char_c_frac / p.days,
+        # what the plants and the methane did not take, and so has to be stored
+        c_surplus_kg_d=((s.cum["co2_crew"] + s.cum["co2_biogas"] + s.cum["co2_resp"]
+                         - s.cum["co2_fixed"] - s.cum["crop_co2"]) * C_PER_CO2 / p.days),
+        co2_surplus_kg_d=((s.cum["co2_crew"] + s.cum["co2_biogas"] + s.cum["co2_resp"]
+                           - s.cum["co2_fixed"] - s.cum["crop_co2"]) / p.days),
+        # ---- the CO2 tank ----------------------------------------------------
+        co2_store_kg=s.co2,
+        co2_store_peak_kg=s.co2_peak,
+        # what the tank has to hold by the end of the mission: what it starts with
+        # plus the rate at which the loop fails to fix its own carbon
+        co2_tank_mission_kg=_co2_hold(p, s),
+        co2_tank_m3=_co2_hold(p, s) / p.co2_liquid_kg_per_m3,
+        co2_vented_kg_d=s.cum["co2_vented"] / p.days,
         # ---- on-board crops ----
         crop_area_m2=p.crop_area_m2,
         crop_o2_kg_d=s.cum["crop_o2"] / p.days,
@@ -1663,6 +1707,19 @@ def n_audit(s: System, n0: float) -> dict:
                 n_error_frac=(lhs - rhs) / max(lhs, 1e-9))
 
 
+def _co2_hold(p: Params, s: System) -> float:
+    """CO2 the tank must hold by the end of the mission, in kg.
+
+    The surplus is whatever the crew and the digesters put into the gas phase
+    that the algae and the crops do not take back out. It accumulates for the
+    whole mission, so a 250-day trip needs 250 days of it, not the peak reached
+    in a shorter run.
+    """
+    surplus_d = (s.cum["co2_crew"] + s.cum["co2_biogas"] + s.cum["co2_resp"]
+                 - s.cum["co2_fixed"] - s.cum["crop_co2"]) / p.days
+    return max(s.co2_peak, p.co2_store_init_kg + max(0.0, surplus_d) * p.mission_days)
+
+
 def esm(p: Params, s: System, res: dict) -> dict:
     tanks_L = p.urine_vol + 2 * p.nit_vol + 2 * p.ad1_vol + 2 * p.ad2_vol + p.rec_vol + p.feed_buffer_L
     g = pbr_geometry(p)
@@ -1671,8 +1728,12 @@ def esm(p: Params, s: System, res: dict) -> dict:
           + p.internal_kg_per_m2 * g["area_in"])
     if ship_crops(s):                          # crop racks, trays, lights and plumbing
         hw += s.gh_layout["totals"]["launch_kg"]
+    # the CO2 the loop cannot fix is kept rather than vented, so its tank is launched
+    co2_hold = _co2_hold(p, s)
+    hw += co2_hold * p.co2_tank_kg_per_kg
     inventory = res["peak_liquid_L"]            # the water you have to launch = peak liquid on board
     vol_m3 = p.packing_factor * tanks_L / 1000 + g["bay_m3"]
+    vol_m3 += co2_hold / p.co2_liquid_kg_per_m3 * p.packing_factor
     if ship_crops(s):
         vol_m3 += s.gh_layout["totals"]["volume_m3"]
     kw, cool = res["avg_kW"], res["avg_cool_kW"]

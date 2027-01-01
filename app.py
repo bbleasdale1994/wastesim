@@ -700,6 +700,48 @@ with t2:
     with b:
         st.markdown("**CO₂ store (kg)**")
         st.line_chart(d, x="day", y="co2_store_kg", color=C[0])
+
+    st.markdown("#### Carbon ledger")
+    st.caption("Every kilogram of carbon the crew and the reactors put into the gas phase, and where "
+               "it ends up. Nothing is vented: what the plants and the methane do not take has to be "
+               "stored, and the tank to hold it is counted in ESM.")
+    k1, k2, k3, k4 = st.columns(4)
+    k1.metric("Carbon out", f"{r['c_output_total_kg_d']:.2f} kg C/day",
+              f"crew {r['c_crew_kg_d']:.2f} + reactors {r['c_reactor_kg_d']:.2f}")
+    k2.metric("Fixed by plants", f"{r['c_fixed_total_kg_d']:.2f} kg C/day",
+              f"{r['c_fixed_total_kg_d'] / max(r['c_output_total_kg_d'], 1e-9) * 100:.0f} % of output")
+    k3.metric("Locked into methane", f"{r['c_to_methane_kg_d']:.2f} kg C/day",
+              f"{r['ch4_m3_d']:.2f} m³/day kept as fuel")
+    k4.metric("Surplus to store", f"{r['c_surplus_kg_d']:.2f} kg C/day",
+              f"{r['co2_surplus_kg_d']:.2f} kg CO₂/day", delta_color="off")
+
+    led = pd.DataFrame({
+        "kg C/day": [r["c_crew_kg_d"], r["c_biogas_ch4_kg_d"], r["c_biogas_co2_kg_d"],
+                     r["c_respiration_kg_d"], r["c_output_total_kg_d"],
+                     -r["c_fixed_algae_kg_d"], -r["c_fixed_crops_kg_d"],
+                     -r["c_to_methane_kg_d"], -r["c_to_char_kg_d"], r["c_surplus_kg_d"]],
+    }, index=["Crew breathing out", "Digesters → methane", "Digesters → CO₂",
+              "Respiration in the loop", "Total carbon out",
+              "Taken by the algae", "Taken by the crops",
+              "Held in stored methane", "Held in surplus biochar",
+              "Left over → CO₂ tank"])
+    st.dataframe(led.round(3), width="stretch")
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("CO₂ tank at mission end", f"{r['co2_tank_mission_kg']:,.0f} kg",
+              f"{r['co2_tank_m3']:.2f} m³ as a chilled liquid")
+    c2.metric("Tank hardware", f"{r['co2_tank_mission_kg'] * p.co2_tank_kg_per_kg:,.0f} kg",
+              f"at {p.co2_tank_kg_per_kg:.2f} kg per kg held")
+    c3.metric("Vented overboard", f"{r['co2_vented_kg']:,.0f} kg",
+              "nothing, as intended" if r["co2_vented_kg"] < 1 else "cap is too small",
+              delta_color="off")
+    if r["co2_vented_kg"] >= 1:
+        st.warning(f"The CO₂ store is capped at {p.co2_store_max_kg:,.0f} kg and "
+                   f"{r['co2_vented_kg']:,.0f} kg went overboard. Set the cap to −1 to keep it all.")
+    st.caption("Carbon held in stored methane is not lost — it is on board as fuel, and burning it "
+               "returns the carbon to the loop as CO₂. Biochar carbon counts only where surplus char "
+               "is stored rather than dosed back into the digesters.")
+
     st.markdown("**Methane running total**")
     run_days = int(d["day"].max()) + 1                    # daily rows are days 0 .. run_days-1
     marks = sorted({m for m in (30, 90, 180, 365, p.mission_days) if m <= run_days} | {run_days})

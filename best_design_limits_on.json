@@ -51,7 +51,7 @@
   "char_n_sorb": 0.05,
   "char_recycle_yield": 0.95,
   "co2_store_init_kg": 3.0,
-  "co2_store_max_kg": 30.0,
+  "co2_store_max_kg": -1.0,
   "cod_per_s": 2.0,
   "codig_effect": 0.5,
   "codig_kh_boost": 1.0,

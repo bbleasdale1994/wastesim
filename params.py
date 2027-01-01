@@ -335,8 +335,13 @@ class Params:
     drain_frac_per_day: float = 0.50    # pump rate, fraction of tank volume per day
 
     # --- stores ---------------------------------------------------------------
-    co2_store_max_kg: float = 30.0
+    co2_store_max_kg: float = -1.0      # -1 = no cap: surplus carbon is stored, never vented
     co2_store_init_kg: float = 3.0
+    co2_tank_kg_per_kg: float = 0.35    # tank mass per kg of CO2 held, as a chilled liquid in a
+                                        # composite vessel (estimate; a gas bottle would be far worse)
+    co2_liquid_kg_per_m3: float = 1030.0  # liquid CO2 near 0 C and 35 bar
+    char_c_frac: float = 0.60           # carbon mass fraction of the biochar product, ash included
+                                        # (sewage-sludge chars run roughly 0.4-0.7; estimate)
     water_store_init_L: float = 200.0
     water_reserve_L: float = 300.0      # internal water kept for the loop; surplus goes to the crew
 
