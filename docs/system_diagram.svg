@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 2560 1440" font-family="Calibri, Arial, sans-serif">
+<defs>
+<marker id="m6f6b7d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6f6b7d"/></marker>
+<marker id="meda100" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#eda100"/></marker>
+<marker id="m1baf7a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1baf7a"/></marker>
+<marker id="m108a63" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#108a63"/></marker>
+<marker id="m9b97a8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#9b97a8"/></marker>
+<marker id="m2a78d6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#2a78d6"/></marker>
+<marker id="meb6834" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#eb6834"/></marker>
+<marker id="m1f9d3f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1f9d3f"/></marker>
+<marker id="m6250d6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#6250d6"/></marker>
+<marker id="me34948" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#e34948"/></marker>
+<marker id="m1d1b31" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1d1b31"/></marker>
+</defs>
+<rect width="2560" height="1440" fill="#fcfbff"/>
+<rect x="120" y="38" width="2390" height="76" rx="22" fill="#eef4fd" stroke="#2a78d6" stroke-width="3"/>
+<text x="168" y="86" font-size="30" font-weight="700" fill="#1d1b31">CABIN AIR</text>
+<text x="370" y="85" font-size="20" fill="#6b6880">shared O₂ and CO₂ — the crew breathe it; the algae and the crops refresh it</text>
+<rect x="60" y="470" width="200" height="240" rx="15" fill="#f4f2fb" stroke="#1d1b31" stroke-width="3"/>
+<text x="160.0" y="506" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b31">CREW × 10</text>
+<text x="160.0" y="534" text-anchor="middle" font-size="19" fill="#6b6880">250-day</text>
+<text x="160.0" y="558" text-anchor="middle" font-size="19" fill="#6b6880">mission</text>
+<rect x="330" y="170" width="250" height="130" rx="15" fill="#ffffff" stroke="#eb6834" stroke-width="3"/>
+<text x="455.0" y="206" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b31">URINE HOLD</text>
+<text x="455.0" y="234" text-anchor="middle" font-size="19" fill="#6b6880">collection buffer</text>
+<text x="455.0" y="258" text-anchor="middle" font-size="19" fill="#6b6880">15.6 kg/day</text>
+<rect x="650" y="170" width="260" height="130" rx="15" fill="#ffffff" stroke="#eda100" stroke-width="3"/>
+<text x="780.0" y="206" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b31">NITRIFICATION</text>
+<text x="780.0" y="234" text-anchor="middle" font-size="19" fill="#6b6880">dual batch tanks</text>
+<text x="780.0" y="258" text-anchor="middle" font-size="19" fill="#6b6880">bacteria: NH₄⁺ → NO₃⁻</text>
+<rect x="980" y="170" width="240" height="130" rx="15" fill="#ffffff" stroke="#eda100" stroke-width="3"/>
+<text x="1100.0" y="206" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b31">NH₃ STRIPPER</text>
+<text x="1100.0" y="234" text-anchor="middle" font-size="19" fill="#6b6880">membrane</text>
+<text x="1100.0" y="258" text-anchor="middle" font-size="19" fill="#6b6880">contactor</text>
+<rect x="1290" y="170" width="270" height="130" rx="15" fill="#ffffff" stroke="#1baf7a" stroke-width="3"/>
+<text x="1425.0" y="206" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b31">GAS SPLIT +</text>
+<text x="1425.0" y="234" text-anchor="middle" font-size="19" fill="#6b6880">compressor · CH₄ out,</text>
+<text x="1425.0" y="258" text-anchor="middle" font-size="19" fill="#6b6880">CO₂ back to the plants</text>
+<ellipse cx="1730" cy="235" rx="115" ry="52" fill="#ffffff" stroke="#1baf7a" stroke-width="3.5"/>
+<text x="1730" y="233" text-anchor="middle" font-size="26" font-weight="700" fill="#1baf7a">2.3 m³/d</text>
+<text x="1730" y="259" text-anchor="middle" font-size="18" fill="#6b6880">methane store</text>
+<rect x="330" y="400" width="250" height="140" rx="15" fill="#ffffff" stroke="#e34948" stroke-width="3"/>
+<text x="455.0" y="436" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b31">FEED PREP</text>
+<text x="455.0" y="464" text-anchor="middle" font-size="19" fill="#6b6880">feces, paper, wipes, PHA</text>
+<text x="455.0" y="488" text-anchor="middle" font-size="19" fill="#6b6880">250 L buffer · 8 % solids</text>
+<rect x="650" y="400" width="260" height="140" rx="15" fill="#ffffff" stroke="#e34948" stroke-width="3"/>
+<text x="780.0" y="436" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b31">ACID STAGE</text>
+<text x="780.0" y="464" text-anchor="middle" font-size="19" fill="#6b6880">AD1 · dual batch</text>
+<text x="780.0" y="488" text-anchor="middle" font-size="19" fill="#6b6880">solids → fatty acids</text>
+<rect x="980" y="400" width="240" height="140" rx="15" fill="#ffffff" stroke="#1baf7a" stroke-width="3"/>
+<text x="1100.0" y="436" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b31">METHANE STAGE</text>
+<text x="1100.0" y="464" text-anchor="middle" font-size="19" fill="#6b6880">AD2 · dual · 35 °C</text>
+<text x="1100.0" y="488" text-anchor="middle" font-size="19" fill="#6b6880">acids → methane</text>
+<rect x="1290" y="400" width="230" height="140" rx="15" fill="#ffffff" stroke="#6f6b7d" stroke-width="3"/>
+<text x="1405.0" y="436" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b31">DEWATER</text>
+<text x="1405.0" y="464" text-anchor="middle" font-size="19" fill="#6b6880">centrifuge</text>
+<text x="1405.0" y="488" text-anchor="middle" font-size="19" fill="#6b6880">liquid : cake</text>
+<rect x="980" y="660" width="240" height="130" rx="15" fill="#ffffff" stroke="#6f6b7d" stroke-width="3"/>
+<text x="1100.0" y="696" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b31">PYROLYSIS</text>
+<text x="1100.0" y="724" text-anchor="middle" font-size="19" fill="#6b6880">~550 °C oven</text>
+<text x="1100.0" y="748" text-anchor="middle" font-size="19" fill="#6b6880">cake → biochar</text>
+<ellipse cx="1430" cy="725" rx="112" ry="56" fill="#ffffff" stroke="#6f6b7d" stroke-width="3.5"/>
+<text x="1430" y="723" text-anchor="middle" font-size="26" font-weight="700" fill="#6f6b7d">0.3 kg/d</text>
+<text x="1430" y="749" text-anchor="middle" font-size="18" fill="#6b6880">surplus biochar</text>
+<rect x="1620" y="390" width="260" height="160" rx="15" fill="#ffffff" stroke="#6250d6" stroke-width="3"/>
+<text x="1750.0" y="426" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b31">RECOMBINE</text>
+<text x="1750.0" y="454" text-anchor="middle" font-size="19" fill="#6b6880">nutrient blend:</text>
+<text x="1750.0" y="478" text-anchor="middle" font-size="19" fill="#6b6880">nitrate + digestate</text>
+<text x="1750.0" y="502" text-anchor="middle" font-size="19" fill="#6b6880">+ water membrane</text>
+<rect x="1620" y="625" width="260" height="120" rx="15" fill="#ffffff" stroke="#6250d6" stroke-width="3"/>
+<text x="1750.0" y="661" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b31">PASTEURIZE</text>
+<text x="1750.0" y="689" text-anchor="middle" font-size="19" fill="#6b6880">70 °C</text>
+<text x="1750.0" y="713" text-anchor="middle" font-size="19" fill="#6b6880">kills pathogens</text>
+<rect x="1620" y="800" width="260" height="130" rx="15" fill="#ffffff" stroke="#2a78d6" stroke-width="3"/>
+<text x="1750.0" y="836" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b31">WATER RESERVE</text>
+<text x="1750.0" y="864" text-anchor="middle" font-size="19" fill="#6b6880">1,756 L internal loop</text>
+<text x="1750.0" y="888" text-anchor="middle" font-size="19" fill="#6b6880">+ water from dryers</text>
+<ellipse cx="1430" cy="865" rx="112" ry="56" fill="#ffffff" stroke="#2a78d6" stroke-width="3.5"/>
+<text x="1430" y="863" text-anchor="middle" font-size="26" font-weight="700" fill="#2a78d6">~9 L/d</text>
+<text x="1430" y="889" text-anchor="middle" font-size="18" fill="#6b6880">purified water</text>
+<rect x="1620" y="1000" width="260" height="120" rx="15" fill="#ffffff" stroke="#6250d6" stroke-width="3"/>
+<text x="1750.0" y="1036" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b31">FERTILIZER</text>
+<text x="1750.0" y="1064" text-anchor="middle" font-size="19" fill="#6b6880">dries surplus</text>
+<text x="1750.0" y="1088" text-anchor="middle" font-size="19" fill="#6b6880">nutrients + salts</text>
+<ellipse cx="1430" cy="1060" rx="112" ry="56" fill="#ffffff" stroke="#6250d6" stroke-width="3.5"/>
+<text x="1430" y="1058" text-anchor="middle" font-size="26" font-weight="700" fill="#6250d6">0.66 kg/d</text>
+<text x="1430" y="1084" text-anchor="middle" font-size="18" fill="#6b6880">N-P-K salts</text>
+<rect x="1960" y="560" width="270" height="250" rx="15" fill="#ffffff" stroke="#108a63" stroke-width="3"/>
+<text x="2095.0" y="596" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b31">ALGAE REACTOR</text>
+<text x="2095.0" y="624" text-anchor="middle" font-size="19" fill="#6b6880">Chlorella · 9 tubes</text>
+<text x="2095.0" y="648" text-anchor="middle" font-size="19" fill="#6b6880">12 in × 2.4 m</text>
+<text x="2095.0" y="672" text-anchor="middle" font-size="19" fill="#6b6880">55 thin LED rods/tube</text>
+<text x="2095.0" y="696" text-anchor="middle" font-size="19" fill="#6b6880">1,406 L · 41.6 kW LED</text>
+<rect x="2300" y="560" width="200" height="110" rx="15" fill="#ffffff" stroke="#108a63" stroke-width="3"/>
+<text x="2400.0" y="596" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b31">HARVEST</text>
+<text x="2400.0" y="624" text-anchor="middle" font-size="19" fill="#6b6880">centrifuge</text>
+<text x="2400.0" y="648" text-anchor="middle" font-size="19" fill="#6b6880">keeps 1 g/L</text>
+<rect x="2300" y="700" width="200" height="110" rx="15" fill="#ffffff" stroke="#108a63" stroke-width="3"/>
+<text x="2400.0" y="736" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b31">FOOD DRYER</text>
+<text x="2400.0" y="764" text-anchor="middle" font-size="19" fill="#6b6880">paste →</text>
+<text x="2400.0" y="788" text-anchor="middle" font-size="19" fill="#6b6880">dry powder</text>
+<ellipse cx="2400" cy="905" rx="108" ry="54" fill="#ffffff" stroke="#108a63" stroke-width="3.5"/>
+<text x="2400" y="903" text-anchor="middle" font-size="26" font-weight="700" fill="#108a63">0.4 kg/d</text>
+<text x="2400" y="929" text-anchor="middle" font-size="18" fill="#6b6880">algae powder</text>
+<rect x="1280" y="1285" width="320" height="115" rx="15" fill="#ffffff" stroke="#1f9d3f" stroke-width="3"/>
+<text x="1440.0" y="1321" text-anchor="middle" font-size="26" font-weight="700" fill="#1d1b31">CREW FOOD</text>
+<text x="1440.0" y="1349" text-anchor="middle" font-size="19" fill="#6b6880">algae powder +</text>
+<text x="1440.0" y="1373" text-anchor="middle" font-size="19" fill="#6b6880">salad, fruit, tubers, grain</text>
+<rect x="2000" y="1000" width="500" height="270" rx="18" fill="#f1fbf3" stroke="#1f9d3f" stroke-width="4"/>
+<text x="2250" y="1046" text-anchor="middle" font-size="30" font-weight="700" fill="#1d1b31">HYDROPONIC CROPS</text>
+<text x="2250" y="1076" text-anchor="middle" font-size="19" fill="#6b6880">stacked racks, LED lit · fed from the recombined liquor</text>
+<rect x="2016" y="1098" width="148" height="78" rx="12" fill="#ffffff" stroke="#1f9d3f" stroke-width="2.5"/>
+<text x="2090" y="1129" text-anchor="middle" font-size="21" font-weight="700" fill="#1d1b31">NFT film</text>
+<text x="2090" y="1155" text-anchor="middle" font-size="17" fill="#6b6880">grain, leaves</text>
+<rect x="2178" y="1098" width="148" height="78" rx="12" fill="#ffffff" stroke="#1f9d3f" stroke-width="2.5"/>
+<text x="2252" y="1129" text-anchor="middle" font-size="21" font-weight="700" fill="#1d1b31">Deep water</text>
+<text x="2252" y="1155" text-anchor="middle" font-size="17" fill="#6b6880">legume, fruit</text>
+<rect x="2340" y="1098" width="148" height="78" rx="12" fill="#ffffff" stroke="#1f9d3f" stroke-width="2.5"/>
+<text x="2414" y="1129" text-anchor="middle" font-size="21" font-weight="700" fill="#1d1b31">Deep bed</text>
+<text x="2414" y="1155" text-anchor="middle" font-size="17" fill="#6b6880">tubers</text>
+<text x="2250" y="1210" text-anchor="middle" font-size="20" fill="#6b6880">ship: 30 m² of canopy on 6.3 m² of floor</text>
+<text x="2250" y="1242" text-anchor="middle" font-size="20" fill="#6b6880">Moon: 67 m² per person, all of the food</text>
+<path d="M 135 114 L 135 470" fill="none" stroke="#2a78d6" stroke-width="4" marker-end="url(#m2a78d6)" stroke-linejoin="round"/>
+<text x="103" y="300" text-anchor="end" font-size="19" font-weight="600" fill="#2a78d6">O₂ in</text>
+<path d="M 185 470 L 185 114" fill="none" stroke="#9b97a8" stroke-width="4" marker-end="url(#m9b97a8)" stroke-linejoin="round"/>
+<text x="217" y="300" text-anchor="start" font-size="19" font-weight="600" fill="#9b97a8">CO₂ out</text>
+<path d="M 260 530.0 L 295 530 L 295 235 L 330 235.0" fill="none" stroke="#eb6834" stroke-width="4" marker-end="url(#meb6834)" stroke-linejoin="round"/>
+<text x="318" y="150" text-anchor="start" font-size="19" font-weight="600" fill="#eb6834">urine</text>
+<path d="M 260 650.0 L 310 650 L 310 470 L 330 470.0" fill="none" stroke="#e34948" stroke-width="4" marker-end="url(#me34948)" stroke-linejoin="round"/>
+<text x="272" y="690" text-anchor="start" font-size="19" font-weight="600" fill="#e34948">feces + trash</text>
+<path d="M 580 235.0 L 650 235.0" fill="none" stroke="#eb6834" stroke-width="4" marker-end="url(#meb6834)" stroke-linejoin="round"/>
+<path d="M 910 235.0 L 980 235.0" fill="none" stroke="#eda100" stroke-width="4" marker-end="url(#meda100)" stroke-linejoin="round"/>
+<text x="945" y="152" text-anchor="middle" font-size="19" font-weight="600" fill="#eda100">nitrified urine</text>
+<path d="M 1220 235.0 L 1245 235 L 1245 140 L 1585 140 L 1585 470 L 1620 470.0" fill="none" stroke="#eda100" stroke-width="4" marker-end="url(#meda100)" stroke-linejoin="round"/>
+<path d="M 580 470.0 L 650 470.0" fill="none" stroke="#e34948" stroke-width="4" marker-end="url(#me34948)" stroke-linejoin="round"/>
+<path d="M 910 470.0 L 980 470.0" fill="none" stroke="#e34948" stroke-width="4" marker-end="url(#me34948)" stroke-linejoin="round"/>
+<path d="M 1220 470.0 L 1290 470.0" fill="none" stroke="#6250d6" stroke-width="4" marker-end="url(#m6250d6)" stroke-linejoin="round"/>
+<path d="M 1520 470.0 L 1620 470.0" fill="none" stroke="#6250d6" stroke-width="4" marker-end="url(#m6250d6)" stroke-linejoin="round"/>
+<text x="1570" y="448" text-anchor="middle" font-size="19" font-weight="600" fill="#6250d6">digestate</text>
+<path d="M 1100.0 400 L 1100 345 L 1425 345 L 1425.0 300" fill="none" stroke="#1baf7a" stroke-width="4" marker-end="url(#m1baf7a)" stroke-linejoin="round"/>
+<text x="1240" y="334" text-anchor="middle" font-size="19" font-weight="600" fill="#1baf7a">biogas</text>
+<path d="M 1560 235.0 L 1615 235.0" fill="none" stroke="#1baf7a" stroke-width="4" marker-end="url(#m1baf7a)" stroke-linejoin="round"/>
+<path d="M 1405.0 540 L 1405 590 L 1100 590 L 1100.0 660" fill="none" stroke="#6f6b7d" stroke-width="4" marker-end="url(#m6f6b7d)" stroke-linejoin="round"/>
+<text x="1252" y="578" text-anchor="middle" font-size="19" font-weight="600" fill="#6f6b7d">cake</text>
+<path d="M 980 725.0 L 780 725 L 780.0 540" fill="none" stroke="#6f6b7d" stroke-width="4" marker-end="url(#m6f6b7d)" stroke-linejoin="round"/>
+<text x="958" y="660" text-anchor="end" font-size="19" font-weight="600" fill="#6f6b7d">char back to AD2</text>
+<path d="M 1220 725.0 L 1318 725.0" fill="none" stroke="#6f6b7d" stroke-width="4" marker-end="url(#m6f6b7d)" stroke-linejoin="round"/>
+<path d="M 1750.0 550 L 1750.0 625" fill="none" stroke="#6250d6" stroke-width="4" marker-end="url(#m6250d6)" stroke-linejoin="round"/>
+<path d="M 1880 685.0 L 1960 685.0" fill="none" stroke="#6250d6" stroke-width="4" marker-end="url(#m6250d6)" stroke-linejoin="round"/>
+<path d="M 1750.0 745 L 1750.0 800" fill="none" stroke="#2a78d6" stroke-width="4" marker-end="url(#m2a78d6)" stroke-linejoin="round"/>
+<path d="M 1620 865.0 L 1542 865.0" fill="none" stroke="#2a78d6" stroke-width="4" marker-end="url(#m2a78d6)" stroke-linejoin="round"/>
+<path d="M 1750.0 930 L 1750.0 1000" fill="none" stroke="#6250d6" stroke-width="4" marker-end="url(#m6250d6)" stroke-linejoin="round"/>
+<path d="M 1620 1060.0 L 1542 1060.0" fill="none" stroke="#6250d6" stroke-width="4" marker-end="url(#m6250d6)" stroke-linejoin="round"/>
+<path d="M 2095.0 560 L 2095 114" fill="none" stroke="#2a78d6" stroke-width="4" marker-end="url(#m2a78d6)" stroke-linejoin="round"/>
+<text x="2112" y="400" text-anchor="start" font-size="19" font-weight="600" fill="#2a78d6">O₂ 5.2 kg/day</text>
+<path d="M 2270 114 L 2270 685 L 2230 685.0" fill="none" stroke="#9b97a8" stroke-width="4" marker-end="url(#m9b97a8)" stroke-linejoin="round"/>
+<text x="2296" y="400" text-anchor="start" font-size="19" font-weight="600" fill="#9b97a8">CO₂</text>
+<path d="M 2230 615.0 L 2300 615.0" fill="none" stroke="#108a63" stroke-width="4" marker-end="url(#m108a63)" stroke-linejoin="round"/>
+<path d="M 2400.0 670 L 2400.0 700" fill="none" stroke="#108a63" stroke-width="4" marker-end="url(#m108a63)" stroke-linejoin="round"/>
+<path d="M 2400.0 810 L 2400.0 851" fill="none" stroke="#108a63" stroke-width="4" marker-end="url(#m108a63)" stroke-linejoin="round"/>
+<path d="M 1880 470.0 L 1940 470 L 1940 1135 L 2000 1135.0" fill="none" stroke="#6250d6" stroke-width="4" marker-end="url(#m6250d6)" stroke-linejoin="round"/>
+<text x="1928" y="985" text-anchor="end" font-size="19" font-weight="600" fill="#6250d6">nutrient solution</text>
+<path d="M 2250.0 1000 L 2250 975 L 1905 975 L 1905 114" fill="none" stroke="#2a78d6" stroke-width="4" marker-end="url(#m2a78d6)" stroke-linejoin="round"/>
+<text x="1872" y="300" text-anchor="end" font-size="19" font-weight="600" fill="#2a78d6">O₂</text>
+<path d="M 2535 114 L 2535 1135 L 2500 1135.0" fill="none" stroke="#9b97a8" stroke-width="4" marker-end="url(#m9b97a8)" stroke-linejoin="round"/>
+<text x="2512" y="300" text-anchor="end" font-size="19" font-weight="600" fill="#9b97a8">CO₂</text>
+<path d="M 2292 905.0 L 1970 905 L 1970 1240 L 1440 1240 L 1440.0 1285" fill="none" stroke="#108a63" stroke-width="4" marker-end="url(#m108a63)" stroke-linejoin="round"/>
+<path d="M 2080.0 1270 L 2080 1342 L 1600 1342.5" fill="none" stroke="#1f9d3f" stroke-width="4" marker-end="url(#m1f9d3f)" stroke-linejoin="round"/>
+<text x="2070" y="1318" text-anchor="end" font-size="19" font-weight="600" fill="#1f9d3f">edible harvest</text>
+<path d="M 1280 1342.5 L 160 1342 L 160.0 710" fill="none" stroke="#1f9d3f" stroke-width="4" marker-end="url(#m1f9d3f)" stroke-linejoin="round"/>
+<text x="700" y="1322" text-anchor="middle" font-size="19" font-weight="600" fill="#1f9d3f">to the crew</text>
+<path d="M 2420.0 1270 L 2420 1422 L 1240 1422 L 1240 635 L 455 635 L 455.0 540" fill="none" stroke="#e34948" stroke-width="4" marker-end="url(#me34948)" stroke-linejoin="round"/>
+<text x="1860" y="1410" text-anchor="middle" font-size="19" font-weight="600" fill="#e34948">inedible stalks and leaves → digesters</text>
+<rect x="330" y="880" width="850" height="330" rx="16" fill="#ffffff" stroke="#d9d5e6" stroke-width="2.5"/>
+<text x="372" y="925" font-size="24" font-weight="700" fill="#1d1b31">STREAMS</text>
+<line x1="372" y1="965" x2="424" y2="965" stroke="#eb6834" stroke-width="5"/>
+<text x="438" y="972" font-size="20" fill="#1d1b31">urine</text>
+<line x1="372" y1="999" x2="424" y2="999" stroke="#eda100" stroke-width="5"/>
+<text x="438" y="1006" font-size="20" fill="#1d1b31">nitrified urine</text>
+<line x1="372" y1="1033" x2="424" y2="1033" stroke="#e34948" stroke-width="5"/>
+<text x="438" y="1040" font-size="20" fill="#1d1b31">digester feed / residue</text>
+<line x1="372" y1="1067" x2="424" y2="1067" stroke="#6250d6" stroke-width="5"/>
+<text x="438" y="1074" font-size="20" fill="#1d1b31">digestate · nutrients</text>
+<line x1="372" y1="1101" x2="424" y2="1101" stroke="#2a78d6" stroke-width="5"/>
+<text x="438" y="1108" font-size="20" fill="#1d1b31">water</text>
+<line x1="372" y1="1135" x2="424" y2="1135" stroke="#1baf7a" stroke-width="5"/>
+<text x="438" y="1142" font-size="20" fill="#1d1b31">biogas</text>
+<line x1="782" y1="965" x2="834" y2="965" stroke="#6f6b7d" stroke-width="5"/>
+<text x="848" y="972" font-size="20" fill="#1d1b31">solids · biochar</text>
+<line x1="782" y1="999" x2="834" y2="999" stroke="#108a63" stroke-width="5"/>
+<text x="848" y="1006" font-size="20" fill="#1d1b31">algae</text>
+<line x1="782" y1="1033" x2="834" y2="1033" stroke="#1f9d3f" stroke-width="5"/>
+<text x="848" y="1040" font-size="20" fill="#1d1b31">crops</text>
+<line x1="782" y1="1067" x2="834" y2="1067" stroke="#2a78d6" stroke-width="5"/>
+<text x="848" y="1074" font-size="20" fill="#1d1b31">O₂ to the cabin</text>
+<line x1="782" y1="1101" x2="834" y2="1101" stroke="#9b97a8" stroke-width="5"/>
+<text x="848" y="1108" font-size="20" fill="#1d1b31">CO₂ to the plants</text>
+<text x="372" y="1185" font-size="19" font-style="italic" fill="#6b6880">Figures: 10 crew, steady state. The lunar colony runs the same loop with the greenhouse enlarged to feed everyone.</text>
+</svg>

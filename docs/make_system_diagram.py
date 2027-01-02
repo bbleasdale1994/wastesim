@@ -57,7 +57,7 @@ box("nitr", 650, 170, 260, 130, "NITRIFICATION", ("dual batch tanks", "bacteria:
 box("strip", 980, 170, 240, 130, "NH\u2083 STRIPPER", ("membrane", "contactor"), C["nitr"])
 box("gas", 1290, 170, 270, 130, "GAS SPLIT +", ("compressor \u00b7 CH\u2084 out,", "CO\u2082 back to the plants"), C["gas"])
 pill("ch4", 1730, 235, 115, 52, "2.3 m\u00b3/d", "methane store", C["gas"])
-box("feed", 330, 400, 250, 140, "FEED PREP", ("feces, paper, wipes,", "PHA + dilution water"), C["feed"])
+box("feed", 330, 400, 250, 140, "FEED PREP", ("feces, paper, wipes, PHA", "250 L buffer \u00b7 8 % solids"), C["feed"])
 box("ad1", 650, 400, 260, 140, "ACID STAGE", ("AD1 \u00b7 dual batch", "solids \u2192 fatty acids"), C["feed"])
 box("ad2", 980, 400, 240, 140, "METHANE STAGE", ("AD2 \u00b7 dual \u00b7 35 \u00b0C", "acids \u2192 methane"), C["gas"])
 box("dewat", 1290, 400, 230, 140, "DEWATER", ("centrifuge", "liquid : cake"), C["solid"])
@@ -177,7 +177,10 @@ def check():
     return [b for b in bad if not (b in seen or seen.add(b))]
 
 problems = check()
-open('/home/claude/diagram/system_diagram.svg', 'w').write('\n'.join(o))
-print(f"{len(problems)} problems")
+import os
+HERE = os.path.dirname(os.path.abspath(__file__))
+out = os.path.join(HERE, 'system_diagram.svg')
+open(out, 'w').write('\n'.join(o))
+print(f"wrote {out}\n{len(problems)} problems")
 for p in problems:
     print("  -", p)
