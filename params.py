@@ -390,6 +390,10 @@ class Params:
     drain_frac_per_day: float = 0.50    # pump rate, fraction of tank volume per day
 
     # --- stores ---------------------------------------------------------------
+    commission_days: float = 0.0        # Earth-side run-up before launch. The flight system is
+                                        # seeded from a copy commissioned at the base, so the
+                                        # biology is mature and the liquor is at working strength
+                                        # before anyone is aboard. 0 keeps the old cold start.
     co2_store_max_kg: float = -1.0      # -1 = no cap: surplus carbon is stored, never vented
     co2_store_init_kg: float = 3.0
     co2_tank_kg_per_kg: float = 0.35    # tank mass per kg of CO2 held, as a chilled liquid in a

@@ -1488,16 +1488,52 @@ LOG_COLS = ["day", "urine", "nit_0", "nit_1", "ad1_0", "ad1_1", "ad2_0", "ad2_1"
 # ---------------------------------------------------------------------------
 # Run + summarise
 # ---------------------------------------------------------------------------
+def handover(p: Params, s: System) -> None:
+    """Launch day: the Earth-side system becomes the flight system.
+
+    The tanks fly wet, so everything that makes the loop a working ecosystem carries
+    over untouched: the liquor in every vessel, the bacteria that have grown on it, the
+    algae culture and the water in the reserve. What does not carry over is product. No
+    one launches sixty days of accumulated biochar, a part-full methane tank or a food
+    store built on the ground, so those reset to the state the mission is costed from.
+
+    Every cumulative counter resets too. They exist to measure the mission, and Earth-side
+    consumption is not the mission's: power and water drawn at the base are free, and the
+    nutrient charge that ends up dissolved in the shipped liquor is paid for as launch
+    mass rather than as a daily supplement.
+    """
+    s.food = 0.0                       # dried algae, made in flight
+    s.char = 0.0                       # biochar, accumulates from launch
+    s.co2 = p.co2_store_init_kg
+    s.co2_peak = s.co2
+    if hasattr(s, "o2"):               # only the variant that carries an oxygen store
+        s.o2 = p.o2_store_init_kg
+    s.cum = {k: 0.0 for k in s.cum}
+    s.day_c = s.day_n = s.day_c_cons = 0.0
+    s._h2s_ppm.clear()
+    for grp in (s.nit, s.ad1, s.ad2):
+        grp.residence_h.clear()
+        grp.blocked_h = 0.0
+    s.log.clear()                      # the mission's log starts here, at day 0
+
+
 def run_sim(p: Params, return_system=False):
     env = simpy.Environment()
     s = System(env, p)
-    n0 = n_inventory(s)
     for i in range(p.crew):
         env.process(s.crew_member(i))
     env.process(s.meals())
     env.process(s.plant())
-    env.run(until=p.days * 24)
+    if p.commission_days > 0:
+        # run the base copy first, then hand it over. The nitrogen audit has to open its
+        # books at handover, not before, or it would charge the mission for the Earth run.
+        env.run(until=p.commission_days * 24)
+        handover(p, s)
+    n0 = n_inventory(s)
+    env.run(until=(p.commission_days + p.days) * 24)
     df = pd.DataFrame(s.log, columns=LOG_COLS)
+    if p.commission_days > 0:
+        df["day"] = df["day"] - p.commission_days   # day 0 is launch, not first power-on
     res = summarize(p, s, df)
     res.update(n_audit(s, n0))
     return (df, res, s) if return_system else (df, res)

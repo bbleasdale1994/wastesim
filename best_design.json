@@ -172,7 +172,8 @@
   "wipe_vs_degradable": 0.85,
   "wipe_vs_of_ts": 0.98,
   "wipe_water_frac": 0.7,
-  "x_set": 1.0
+  "x_set": 1.0,
+  "commission_days": 60.0
  },
  "results": {
   "ad1_blocked_h": 0.0,
