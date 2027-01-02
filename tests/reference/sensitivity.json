@@ -1,0 +1,2207 @@
+{
+ "step": 0.1,
+ "days": 90,
+ "watch": [
+  "esm_kg",
+  "o2_coverage",
+  "ch4_m3_d",
+  "biomass_kg_d",
+  "water_out_L_d",
+  "supplement_total_g_d",
+  "algae_eaten_g_cmd",
+  "crop_food_g_d"
+ ],
+ "rows": [
+  {
+   "param": "rec_export_frac",
+   "influence": 1.0,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.478017,
+    "o2_coverage": 0.011615,
+    "ch4_m3_d": -0.047662,
+    "water_out_L_d": -1.0,
+    "supplement_total_g_d": 0.472512
+   }
+  },
+  {
+   "param": "tube_d_m",
+   "influence": 0.5586140777066619,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.002555,
+    "o2_coverage": -0.147156,
+    "ch4_m3_d": -0.078073,
+    "biomass_kg_d": -0.150765,
+    "water_out_L_d": -0.558614,
+    "supplement_total_g_d": -0.190619
+   }
+  },
+  {
+   "param": "ad2_hrt",
+   "influence": 0.4386426300175391,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.001297,
+    "o2_coverage": 0.000628,
+    "ch4_m3_d": 0.011113,
+    "water_out_L_d": -0.438643,
+    "supplement_total_g_d": -0.005436
+   }
+  },
+  {
+   "param": "ad1_vol",
+   "influence": 0.3697415540569808,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.02246,
+    "o2_coverage": 0.000673,
+    "ch4_m3_d": -0.000892,
+    "water_out_L_d": 0.369742,
+    "supplement_total_g_d": 0.008937
+   }
+  },
+  {
+   "param": "ad2_vol",
+   "influence": 0.27504777890973103,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.033564,
+    "o2_coverage": 0.001569,
+    "ch4_m3_d": 0.015515,
+    "water_out_L_d": -0.275048,
+    "supplement_total_g_d": -0.016456
+   }
+  },
+  {
+   "param": "fill_high",
+   "influence": 0.27439049354884704,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.011483,
+    "o2_coverage": 0.001528,
+    "ch4_m3_d": 0.0168,
+    "water_out_L_d": -0.27439,
+    "supplement_total_g_d": 0.009685
+   }
+  },
+  {
+   "param": "ad_target_ts",
+   "influence": 0.2713891514395336,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.006683,
+    "o2_coverage": 0.00122,
+    "ch4_m3_d": 0.026249,
+    "water_out_L_d": -0.271389,
+    "supplement_total_g_d": 0.075034
+   }
+  },
+  {
+   "param": "pha_kg_cmd",
+   "influence": 0.22499642473056414,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.000885,
+    "o2_coverage": 0.000137,
+    "ch4_m3_d": 0.047527,
+    "water_out_L_d": -0.224996,
+    "supplement_total_g_d": -0.001005
+   }
+  },
+  {
+   "param": "pha_to_ad",
+   "influence": 0.22499642473056414,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.000885,
+    "o2_coverage": 0.000137,
+    "ch4_m3_d": 0.047527,
+    "water_out_L_d": -0.224996,
+    "supplement_total_g_d": -0.001005
+   }
+  },
+  {
+   "param": "rod_d_m",
+   "influence": 0.20577711832611326,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.000638,
+    "o2_coverage": 0.056356,
+    "ch4_m3_d": 0.05042,
+    "biomass_kg_d": 0.05717,
+    "water_out_L_d": -0.205777,
+    "supplement_total_g_d": 0.068406
+   }
+  },
+  {
+   "param": "algae_vs_of_ts",
+   "influence": 0.1803332498937953,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.00909,
+    "o2_coverage": 0.000598,
+    "ch4_m3_d": 0.030759,
+    "water_out_L_d": 0.180333,
+    "supplement_total_g_d": -0.007184
+   }
+  },
+  {
+   "param": "startup_tan_g_L",
+   "influence": 0.14131621784515788,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.005676,
+    "o2_coverage": 0.000663,
+    "ch4_m3_d": 0.000987,
+    "water_out_L_d": 0.141316,
+    "supplement_total_g_d": -0.018622
+   }
+  },
+  {
+   "param": "rec_min_frac",
+   "influence": 0.13512664978243083,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.006035,
+    "o2_coverage": 0.000761,
+    "ch4_m3_d": 0.002937,
+    "water_out_L_d": 0.135127,
+    "supplement_total_g_d": -0.014689
+   }
+  },
+  {
+   "param": "ad_strip_per_d",
+   "influence": 0.13267827787245093,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.00547,
+    "o2_coverage": 0.00096,
+    "ch4_m3_d": 0.000284,
+    "water_out_L_d": 0.132678,
+    "supplement_total_g_d": -0.009145
+   }
+  },
+  {
+   "param": "pha_vs_of_ts",
+   "influence": 0.11708001061460747,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.004095,
+    "o2_coverage": 0.001065,
+    "ch4_m3_d": 0.017924,
+    "water_out_L_d": 0.11708,
+    "supplement_total_g_d": -0.010645
+   }
+  },
+  {
+   "param": "pbr_vol_L",
+   "influence": 0.11156780152512631,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.012368,
+    "o2_coverage": 0.050072,
+    "ch4_m3_d": 0.045774,
+    "biomass_kg_d": 0.050583,
+    "water_out_L_d": -0.111568,
+    "supplement_total_g_d": 0.065721
+   }
+  },
+  {
+   "param": "tank_low",
+   "influence": 0.10425765749692618,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.02273,
+    "o2_coverage": -0.00055,
+    "ch4_m3_d": 0.017254,
+    "water_out_L_d": -0.104258,
+    "supplement_total_g_d": 0.048939
+   }
+  },
+  {
+   "param": "urine_low",
+   "influence": 0.101978441363357,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.003348,
+    "o2_coverage": -0.004626,
+    "ch4_m3_d": 0.000264,
+    "water_out_L_d": -0.101978,
+    "supplement_total_g_d": -0.044908
+   }
+  },
+  {
+   "param": "solids_capture",
+   "influence": 0.10183410437153541,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.001269,
+    "o2_coverage": 0.001867,
+    "ch4_m3_d": 0.013715,
+    "water_out_L_d": -0.101834,
+    "supplement_total_g_d": 0.010058
+   }
+  },
+  {
+   "param": "algae_na_cap_g",
+   "influence": 0.10000000000000213,
+   "drives": "algae_eaten_g_cmd",
+   "effects": {
+    "esm_kg": -0.001771,
+    "o2_coverage": 0.000451,
+    "ch4_m3_d": 0.010362,
+    "water_out_L_d": -0.087991,
+    "supplement_total_g_d": 0.005033,
+    "algae_eaten_g_cmd": 0.1
+   }
+  },
+  {
+   "param": "cake_dryer_recovery",
+   "influence": 0.09926087343931526,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.001625,
+    "water_out_L_d": 0.099261
+   }
+  },
+  {
+   "param": "algae_vs_degradable",
+   "influence": 0.09858996003877382,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.003067,
+    "o2_coverage": 0.001711,
+    "ch4_m3_d": -0.020014,
+    "water_out_L_d": 0.09859,
+    "supplement_total_g_d": 0.000911
+   }
+  },
+  {
+   "param": "rods_per_tube",
+   "influence": 0.09231399785849399,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.000694,
+    "o2_coverage": 0.047244,
+    "ch4_m3_d": 0.040353,
+    "biomass_kg_d": 0.047591,
+    "water_out_L_d": -0.092314,
+    "supplement_total_g_d": 0.058758
+   }
+  },
+  {
+   "param": "crew_o2_kg_cmd",
+   "influence": 0.08783153625483339,
+   "drives": "o2_coverage",
+   "effects": {
+    "esm_kg": 0.007262,
+    "o2_coverage": -0.087832
+   }
+  },
+  {
+   "param": "pha_vs_degradable",
+   "influence": 0.08623239657137673,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.003961,
+    "o2_coverage": 0.001284,
+    "ch4_m3_d": -0.013939,
+    "water_out_L_d": 0.086232,
+    "supplement_total_g_d": 0.002733
+   }
+  },
+  {
+   "param": "nit_vol",
+   "influence": 0.0861754992134051,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.002095,
+    "o2_coverage": -0.013095,
+    "ch4_m3_d": 0.000459,
+    "water_out_L_d": -0.086175,
+    "supplement_total_g_d": -0.040406
+   }
+  },
+  {
+   "param": "pq_nh4",
+   "influence": 0.08115283092884958,
+   "drives": "o2_coverage",
+   "effects": {
+    "o2_coverage": 0.081153
+   }
+  },
+  {
+   "param": "algae_s_frac",
+   "influence": 0.07571768495093617,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "ch4_m3_d": -0.000341,
+    "water_out_L_d": -0.043842,
+    "supplement_total_g_d": 0.075718
+   }
+  },
+  {
+   "param": "ad1_hrt",
+   "influence": 0.06884561318861095,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.00469,
+    "o2_coverage": 0.001009,
+    "ch4_m3_d": 0.005073,
+    "water_out_L_d": 0.068846,
+    "supplement_total_g_d": -0.000819
+   }
+  },
+  {
+   "param": "internal_delivery",
+   "influence": 0.05764532197863511,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.001854,
+    "o2_coverage": 0.017321,
+    "ch4_m3_d": 0.001821,
+    "biomass_kg_d": 0.017045,
+    "water_out_L_d": -0.057645,
+    "supplement_total_g_d": 0.02306
+   }
+  },
+  {
+   "param": "rec_low",
+   "influence": 0.05737813378681668,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.000579,
+    "o2_coverage": 0.000144,
+    "ch4_m3_d": -0.000385,
+    "water_out_L_d": -0.057378,
+    "supplement_total_g_d": 0.019067
+   }
+  },
+  {
+   "param": "b0_algae",
+   "influence": 0.052315224697613176,
+   "drives": "ch4_m3_d",
+   "effects": {
+    "esm_kg": 0.001513,
+    "o2_coverage": -0.000114,
+    "ch4_m3_d": 0.052315
+   }
+  },
+  {
+   "param": "led_kw",
+   "influence": 0.051676564305022724,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.003503,
+    "o2_coverage": 0.029696,
+    "ch4_m3_d": 0.011754,
+    "biomass_kg_d": 0.029284,
+    "water_out_L_d": -0.051677,
+    "supplement_total_g_d": 0.041443
+   }
+  },
+  {
+   "param": "led_ppe",
+   "influence": 0.051676564305022724,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.000762,
+    "o2_coverage": 0.029696,
+    "ch4_m3_d": 0.011754,
+    "biomass_kg_d": 0.029284,
+    "water_out_L_d": -0.051677,
+    "supplement_total_g_d": 0.041443
+   }
+  },
+  {
+   "param": "tp_to_ad",
+   "influence": 0.0475410669518094,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.001102,
+    "o2_coverage": 0.000679,
+    "ch4_m3_d": 0.001708,
+    "water_out_L_d": -0.047541,
+    "supplement_total_g_d": -0.000994
+   }
+  },
+  {
+   "param": "tp_kg_cmd",
+   "influence": 0.047519113049821114,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.001101,
+    "o2_coverage": 0.000679,
+    "ch4_m3_d": 0.001706,
+    "water_out_L_d": -0.047519,
+    "supplement_total_g_d": -0.000951
+   }
+  },
+  {
+   "param": "nit_hrt",
+   "influence": 0.045717253119187194,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.000129,
+    "o2_coverage": -0.011427,
+    "ch4_m3_d": -0.001163,
+    "water_out_L_d": -0.045717,
+    "supplement_total_g_d": 0.031662
+   }
+  },
+  {
+   "param": "urine_vol",
+   "influence": 0.04109517967682994,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.001495,
+    "o2_coverage": -0.00719,
+    "ch4_m3_d": 0.001099,
+    "water_out_L_d": -0.041095,
+    "supplement_total_g_d": 0.036185
+   }
+  },
+  {
+   "param": "paste_solids",
+   "influence": 0.039620838196345175,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.000132,
+    "o2_coverage": 0.000215,
+    "ch4_m3_d": 0.000262,
+    "water_out_L_d": -0.039621,
+    "supplement_total_g_d": -0.004182
+   }
+  },
+  {
+   "param": "feces_ts_kg_cmd",
+   "influence": 0.039422946402113884,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.00076,
+    "o2_coverage": 0.000244,
+    "ch4_m3_d": 0.002041,
+    "water_out_L_d": -0.039423
+   }
+  },
+  {
+   "param": "tube_light_coverage",
+   "influence": 0.038564556939006456,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.001501,
+    "o2_coverage": 0.013892,
+    "ch4_m3_d": 0.000865,
+    "biomass_kg_d": 0.013919,
+    "water_out_L_d": -0.038565,
+    "supplement_total_g_d": 0.019416
+   }
+  },
+  {
+   "param": "algae_mg_frac",
+   "influence": 0.0351137842479186,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "o2_coverage": 0.000116,
+    "ch4_m3_d": -0.000409,
+    "water_out_L_d": -0.007577,
+    "supplement_total_g_d": 0.035114
+   }
+  },
+  {
+   "param": "drain_frac_per_day",
+   "influence": 0.0320384328222198,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.000782,
+    "o2_coverage": -0.001205,
+    "ch4_m3_d": -0.000835,
+    "water_out_L_d": -0.032038,
+    "supplement_total_g_d": -0.001246
+   }
+  },
+  {
+   "param": "wipe_to_ad",
+   "influence": 0.02958893765123556,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.002882,
+    "o2_coverage": 0.001327,
+    "ch4_m3_d": 0.026316,
+    "water_out_L_d": 0.029589,
+    "supplement_total_g_d": -0.001179
+   }
+  },
+  {
+   "param": "wipe_kg_cmd",
+   "influence": 0.02958543866413801,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.002874,
+    "o2_coverage": 0.001312,
+    "ch4_m3_d": 0.027176,
+    "water_out_L_d": 0.029585,
+    "supplement_total_g_d": -0.000462
+   }
+  },
+  {
+   "param": "rec_tds_max",
+   "influence": 0.028028837368496325,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.0013,
+    "o2_coverage": 0.000358,
+    "ch4_m3_d": -0.000543,
+    "water_out_L_d": 0.028029,
+    "supplement_total_g_d": 0.004254
+   }
+  },
+  {
+   "param": "water_reserve_L",
+   "influence": 0.027423671902308898,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.011262,
+    "o2_coverage": 0.001136,
+    "ch4_m3_d": 0.016798,
+    "water_out_L_d": 0.027424,
+    "supplement_total_g_d": 0.008343
+   }
+  },
+  {
+   "param": "urine_kg_cmd",
+   "influence": 0.024467473605192403,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "o2_coverage": -0.004412,
+    "ch4_m3_d": 0.002374,
+    "water_out_L_d": -0.010288,
+    "supplement_total_g_d": -0.024467
+   }
+  },
+  {
+   "param": "b0_pha",
+   "influence": 0.023254430212139417,
+   "drives": "ch4_m3_d",
+   "effects": {
+    "esm_kg": 0.000707,
+    "ch4_m3_d": 0.023254
+   }
+  },
+  {
+   "param": "algae_p_frac",
+   "influence": 0.02300590198928516,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "esm_kg": -0.000175,
+    "o2_coverage": 0.000138,
+    "ch4_m3_d": -0.000788,
+    "water_out_L_d": -0.00952,
+    "supplement_total_g_d": 0.023006
+   }
+  },
+  {
+   "param": "veq_kg_per_m3",
+   "influence": 0.02087084909844196,
+   "drives": "esm_kg",
+   "effects": {
+    "esm_kg": 0.020871
+   }
+  },
+  {
+   "param": "b0_cellulose",
+   "influence": 0.020142094774459326,
+   "drives": "ch4_m3_d",
+   "effects": {
+    "esm_kg": 0.000612,
+    "ch4_m3_d": 0.020142
+   }
+  },
+  {
+   "param": "dryer_recovery",
+   "influence": 0.0192831700744039,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.000942,
+    "o2_coverage": 0.000532,
+    "ch4_m3_d": -0.00049,
+    "water_out_L_d": 0.019283,
+    "supplement_total_g_d": 0.006644
+   }
+  },
+  {
+   "param": "pq_no3",
+   "influence": 0.019143027576491948,
+   "drives": "o2_coverage",
+   "effects": {
+    "o2_coverage": 0.019143
+   }
+  },
+  {
+   "param": "packing_factor",
+   "influence": 0.017557088940091597,
+   "drives": "esm_kg",
+   "effects": {
+    "esm_kg": 0.017557
+   }
+  },
+  {
+   "param": "light_delivery",
+   "influence": 0.01726610432693513,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "esm_kg": 0.000388,
+    "o2_coverage": 0.012691,
+    "ch4_m3_d": 0.000965,
+    "biomass_kg_d": 0.012239,
+    "water_out_L_d": -0.005859,
+    "supplement_total_g_d": 0.017266
+   }
+  },
+  {
+   "param": "urine_s_cmd",
+   "influence": 0.01714001246836433,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "ch4_m3_d": -0.000114,
+    "water_out_L_d": 0.000389,
+    "supplement_total_g_d": -0.01714
+   }
+  },
+  {
+   "param": "harvest_edible_frac",
+   "influence": 0.016762763471322037,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.000676,
+    "o2_coverage": 0.000148,
+    "ch4_m3_d": -0.000947,
+    "water_out_L_d": -0.016763,
+    "supplement_total_g_d": -0.000314
+   }
+  },
+  {
+   "param": "urine_n_frac",
+   "influence": 0.016472449389360377,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.000273,
+    "o2_coverage": -0.000292,
+    "water_out_L_d": -0.016472,
+    "supplement_total_g_d": -0.009092
+   }
+  },
+  {
+   "param": "tank_kg_per_L",
+   "influence": 0.013702541900815182,
+   "drives": "esm_kg",
+   "effects": {
+    "esm_kg": 0.013703
+   }
+  },
+  {
+   "param": "kh_d",
+   "influence": 0.012877089988532382,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.000344,
+    "o2_coverage": 0.000229,
+    "ch4_m3_d": 0.006194,
+    "water_out_L_d": -0.012877,
+    "supplement_total_g_d": -0.000885
+   }
+  },
+  {
+   "param": "food_buffer_days",
+   "influence": 0.012571502952060026,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.000516,
+    "o2_coverage": 0.000165,
+    "ch4_m3_d": -0.00084,
+    "water_out_L_d": -0.012572,
+    "supplement_total_g_d": 0.001294
+   }
+  },
+  {
+   "param": "wipe_vs_of_ts",
+   "influence": 0.010853442413569366,
+   "drives": "ch4_m3_d",
+   "effects": {
+    "esm_kg": -0.000775,
+    "o2_coverage": 0.000164,
+    "ch4_m3_d": 0.010853,
+    "water_out_L_d": 0.001045,
+    "supplement_total_g_d": -0.00963
+   }
+  },
+  {
+   "param": "crew_co2_kg_cmd",
+   "influence": 0.010815461718613178,
+   "drives": "esm_kg",
+   "effects": {
+    "esm_kg": 0.010815
+   }
+  },
+  {
+   "param": "algae_k_frac",
+   "influence": 0.009596300661440281,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.000223,
+    "o2_coverage": 0.000136,
+    "ch4_m3_d": -0.000837,
+    "water_out_L_d": -0.009596,
+    "supplement_total_g_d": 0.000521
+   }
+  },
+  {
+   "param": "wipe_vs_degradable",
+   "influence": 0.009574786405395967,
+   "drives": "ch4_m3_d",
+   "effects": {
+    "esm_kg": -0.000943,
+    "o2_coverage": 0.000278,
+    "ch4_m3_d": -0.009575,
+    "water_out_L_d": -0.00528,
+    "supplement_total_g_d": -0.001869
+   }
+  },
+  {
+   "param": "diet_kcal",
+   "influence": 0.008742273968220454,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "esm_kg": 0.00031,
+    "o2_coverage": -0.001937,
+    "water_out_L_d": -0.000763,
+    "supplement_total_g_d": 0.008742
+   }
+  },
+  {
+   "param": "feces_wet_kg_cmd",
+   "influence": 0.008512311438463266,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.000208,
+    "ch4_m3_d": 0.000443,
+    "water_out_L_d": 0.008512,
+    "supplement_total_g_d": 0.001177
+   }
+  },
+  {
+   "param": "feces_k_cmd",
+   "influence": 0.008482927518558227,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.000102,
+    "o2_coverage": 0.000116,
+    "ch4_m3_d": -0.000407,
+    "water_out_L_d": -0.008483,
+    "supplement_total_g_d": -0.000672
+   }
+  },
+  {
+   "param": "diet_protein_frac",
+   "influence": 0.008330703760840807,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "esm_kg": 0.000311,
+    "o2_coverage": -0.001835,
+    "water_out_L_d": -0.000898,
+    "supplement_total_g_d": 0.008331
+   }
+  },
+  {
+   "param": "medium_k_mg_L",
+   "influence": 0.008048588299836332,
+   "drives": "water_out_L_d",
+   "effects": {
+    "o2_coverage": 0.000108,
+    "water_out_L_d": -0.008049,
+    "supplement_total_g_d": -0.000834
+   }
+  },
+  {
+   "param": "medium_na_mg_L",
+   "influence": 0.008022490623537349,
+   "drives": "water_out_L_d",
+   "effects": {
+    "o2_coverage": 0.000106,
+    "water_out_L_d": -0.008022,
+    "supplement_total_g_d": -0.000579
+   }
+  },
+  {
+   "param": "urine_p_cmd",
+   "influence": 0.007930663658400368,
+   "drives": "water_out_L_d",
+   "effects": {
+    "water_out_L_d": -0.007931,
+    "supplement_total_g_d": -0.002963
+   }
+  },
+  {
+   "param": "urine_solids_kg_cmd",
+   "influence": 0.007763346422285139,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "esm_kg": 0.001865,
+    "o2_coverage": 0.000153,
+    "ch4_m3_d": 0.000828,
+    "water_out_L_d": 0.003178,
+    "supplement_total_g_d": -0.007763
+   }
+  },
+  {
+   "param": "feces_p_cmd",
+   "influence": 0.007645848069286294,
+   "drives": "water_out_L_d",
+   "effects": {
+    "water_out_L_d": -0.007646,
+    "supplement_total_g_d": -0.002415
+   }
+  },
+  {
+   "param": "o2_target",
+   "influence": 0.007585795415840965,
+   "drives": "esm_kg",
+   "effects": {
+    "esm_kg": 0.007586
+   }
+  },
+  {
+   "param": "x_set",
+   "influence": 0.0075826642038904915,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.00024,
+    "o2_coverage": -0.001622,
+    "ch4_m3_d": -0.001824,
+    "biomass_kg_d": -0.001779,
+    "water_out_L_d": -0.007583,
+    "supplement_total_g_d": -0.003092
+   }
+  },
+  {
+   "param": "internal_fouling",
+   "influence": 0.007387545204862653,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.000248,
+    "o2_coverage": -0.001677,
+    "ch4_m3_d": -0.001867,
+    "biomass_kg_d": -0.001836,
+    "water_out_L_d": -0.007388,
+    "supplement_total_g_d": -0.00313
+   }
+  },
+  {
+   "param": "feces_ca_mg",
+   "influence": 0.0073715557245365776,
+   "drives": "water_out_L_d",
+   "effects": {
+    "ch4_m3_d": -0.000397,
+    "water_out_L_d": -0.007372,
+    "supplement_total_g_d": -0.002489
+   }
+  },
+  {
+   "param": "kh_pha_d",
+   "influence": 0.007344268659079454,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.000249,
+    "o2_coverage": 0.000233,
+    "ch4_m3_d": -0.000382,
+    "water_out_L_d": -0.007344,
+    "supplement_total_g_d": -0.000506
+   }
+  },
+  {
+   "param": "ch4_frac_biogas",
+   "influence": 0.007055568646142692,
+   "drives": "esm_kg",
+   "effects": {
+    "esm_kg": -0.007056
+   }
+  },
+  {
+   "param": "rec_vol",
+   "influence": 0.0068954012070243055,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.00588,
+    "o2_coverage": 0.000157,
+    "ch4_m3_d": 0.002792,
+    "water_out_L_d": 0.006895,
+    "supplement_total_g_d": -0.000312
+   }
+  },
+  {
+   "param": "wipe_water_frac",
+   "influence": 0.006709959170905712,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "esm_kg": 0.000813,
+    "o2_coverage": 0.000581,
+    "ch4_m3_d": -0.000572,
+    "water_out_L_d": 0.005568,
+    "supplement_total_g_d": 0.00671
+   }
+  },
+  {
+   "param": "nit_max_frac",
+   "influence": 0.006110859052108074,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": 0.001908,
+    "o2_coverage": -0.000822,
+    "water_out_L_d": 0.006111,
+    "supplement_total_g_d": -0.001612
+   }
+  },
+  {
+   "param": "algae_ca_frac",
+   "influence": 0.005643526063047433,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "water_out_L_d": 0.000446,
+    "supplement_total_g_d": 0.005644
+   }
+  },
+  {
+   "param": "char_inert_degrade",
+   "influence": 0.0052563475493049286,
+   "drives": "ch4_m3_d",
+   "effects": {
+    "esm_kg": -0.000113,
+    "ch4_m3_d": 0.005256,
+    "water_out_L_d": 0.002271,
+    "supplement_total_g_d": -0.000469
+   }
+  },
+  {
+   "param": "char_effect",
+   "influence": 0.005209681208971,
+   "drives": "ch4_m3_d",
+   "effects": {
+    "esm_kg": -0.00015,
+    "ch4_m3_d": 0.00521,
+    "water_out_L_d": 0.002869,
+    "supplement_total_g_d": -0.000578
+   }
+  },
+  {
+   "param": "cake_ts",
+   "influence": 0.0045575160055894,
+   "drives": "water_out_L_d",
+   "effects": {
+    "water_out_L_d": 0.004558
+   }
+  },
+  {
+   "param": "feces_vs_of_ts",
+   "influence": 0.004395132446538183,
+   "drives": "ch4_m3_d",
+   "effects": {
+    "ch4_m3_d": 0.004395,
+    "water_out_L_d": -0.000348,
+    "supplement_total_g_d": -0.002115
+   }
+  },
+  {
+   "param": "b0_feces",
+   "influence": 0.004308149260660103,
+   "drives": "ch4_m3_d",
+   "effects": {
+    "esm_kg": 0.000127,
+    "ch4_m3_d": 0.004308
+   }
+  },
+  {
+   "param": "led_kg_per_kw",
+   "influence": 0.0042647943871463746,
+   "drives": "esm_kg",
+   "effects": {
+    "esm_kg": 0.004265
+   }
+  },
+  {
+   "param": "co2_tank_kg_per_kg",
+   "influence": 0.0040175332375633884,
+   "drives": "esm_kg",
+   "effects": {
+    "esm_kg": 0.004018
+   }
+  },
+  {
+   "param": "medium_p_mg_L",
+   "influence": 0.003786853562267036,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "supplement_total_g_d": -0.003787
+   }
+  },
+  {
+   "param": "feces_mg_mg",
+   "influence": 0.0036806831426032527,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "water_out_L_d": 0.000219,
+    "supplement_total_g_d": -0.003681
+   }
+  },
+  {
+   "param": "tp_vs_of_ts",
+   "influence": 0.0034372421222140397,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "esm_kg": -0.000264,
+    "ch4_m3_d": 0.002831,
+    "water_out_L_d": -0.003211,
+    "supplement_total_g_d": -0.003437
+   }
+  },
+  {
+   "param": "ks_char_gL",
+   "influence": 0.0034095595117935944,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "supplement_total_g_d": -0.00341
+   }
+  },
+  {
+   "param": "defecations_per_day",
+   "influence": 0.0033058282989042093,
+   "drives": "water_out_L_d",
+   "effects": {
+    "ch4_m3_d": 0.000313,
+    "water_out_L_d": -0.003306,
+    "supplement_total_g_d": -0.00044
+   }
+  },
+  {
+   "param": "char_half_g_L",
+   "influence": 0.0032860403238025742,
+   "drives": "water_out_L_d",
+   "effects": {
+    "ch4_m3_d": -0.001832,
+    "water_out_L_d": -0.003286,
+    "supplement_total_g_d": 0.000324
+   }
+  },
+  {
+   "param": "tp_vs_degradable",
+   "influence": 0.003181097432979227,
+   "drives": "ch4_m3_d",
+   "effects": {
+    "esm_kg": -0.000292,
+    "ch4_m3_d": -0.003181,
+    "water_out_L_d": 0.000441,
+    "supplement_total_g_d": -0.000567
+   }
+  },
+  {
+   "param": "pbr_n_max",
+   "influence": 0.0030613068541504996,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "o2_coverage": -0.00024,
+    "ch4_m3_d": 0.000178,
+    "water_out_L_d": 0.002453,
+    "supplement_total_g_d": 0.003061
+   }
+  },
+  {
+   "param": "char_recycle_yield",
+   "influence": 0.0029695966675769613,
+   "drives": "ch4_m3_d",
+   "effects": {
+    "ch4_m3_d": 0.00297,
+    "water_out_L_d": -0.001895,
+    "supplement_total_g_d": 0.00209
+   }
+  },
+  {
+   "param": "biogas_co2_capture",
+   "influence": 0.002949227694087763,
+   "drives": "esm_kg",
+   "effects": {
+    "esm_kg": 0.002949
+   }
+  },
+  {
+   "param": "codig_kh_boost",
+   "influence": 0.002845212559192498,
+   "drives": "water_out_L_d",
+   "effects": {
+    "ch4_m3_d": -0.000384,
+    "water_out_L_d": -0.002845
+   }
+  },
+  {
+   "param": "codig_effect",
+   "influence": 0.002845212559192498,
+   "drives": "water_out_L_d",
+   "effects": {
+    "ch4_m3_d": -0.000384,
+    "water_out_L_d": -0.002845
+   }
+  },
+  {
+   "param": "co2_liquid_kg_per_m3",
+   "influence": 0.0026969293855487746,
+   "drives": "esm_kg",
+   "effects": {
+    "esm_kg": -0.002697
+   }
+  },
+  {
+   "param": "r_dark",
+   "influence": 0.002414018879693081,
+   "drives": "water_out_L_d",
+   "effects": {
+    "o2_coverage": -0.000245,
+    "ch4_m3_d": -0.000515,
+    "biomass_kg_d": -0.000266,
+    "water_out_L_d": -0.002414,
+    "supplement_total_g_d": -0.000455
+   }
+  },
+  {
+   "param": "feces_vs_degradable",
+   "influence": 0.002356265916234513,
+   "drives": "ch4_m3_d",
+   "effects": {
+    "esm_kg": -0.000256,
+    "ch4_m3_d": -0.002356,
+    "water_out_L_d": -0.000218,
+    "supplement_total_g_d": -0.000449
+   }
+  },
+  {
+   "param": "urine_mg_mg",
+   "influence": 0.0022541363423332567,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "supplement_total_g_d": -0.002254
+   }
+  },
+  {
+   "param": "vs_char_yield",
+   "influence": 0.001942247685522802,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "ch4_m3_d": 0.000948,
+    "water_out_L_d": -0.001255,
+    "supplement_total_g_d": 0.001942
+   }
+  },
+  {
+   "param": "algae_fe_frac",
+   "influence": 0.0017768353814796981,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "supplement_total_g_d": 0.001777
+   }
+  },
+  {
+   "param": "pbr_s_set",
+   "influence": 0.001686060820361955,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "supplement_total_g_d": 0.001686
+   }
+  },
+  {
+   "param": "tube_gap_m",
+   "influence": 0.001656627544488529,
+   "drives": "esm_kg",
+   "effects": {
+    "esm_kg": 0.001657
+   }
+  },
+  {
+   "param": "pbr_n_set",
+   "influence": 0.0014737191180626819,
+   "drives": "water_out_L_d",
+   "effects": {
+    "ch4_m3_d": 0.00068,
+    "water_out_L_d": 0.001474,
+    "supplement_total_g_d": -0.000465
+   }
+  },
+  {
+   "param": "pbr_kg_per_m2",
+   "influence": 0.001454396036051541,
+   "drives": "esm_kg",
+   "effects": {
+    "esm_kg": 0.001454
+   }
+  },
+  {
+   "param": "urine_na_cmd",
+   "influence": 0.0013917526074111852,
+   "drives": "water_out_L_d",
+   "effects": {
+    "water_out_L_d": 0.001392
+   }
+  },
+  {
+   "param": "urine_cl_mg",
+   "influence": 0.0013675020889109696,
+   "drives": "water_out_L_d",
+   "effects": {
+    "ch4_m3_d": -0.000199,
+    "water_out_L_d": -0.001368
+   }
+  },
+  {
+   "param": "nit_rate_gN_L_d",
+   "influence": 0.0012510065365875286,
+   "drives": "o2_coverage",
+   "effects": {
+    "esm_kg": 0.000582,
+    "o2_coverage": 0.001251,
+    "ch4_m3_d": 0.000438,
+    "supplement_total_g_d": 0.000892
+   }
+  },
+  {
+   "param": "medium_fe_mg_L",
+   "influence": 0.001235911777423143,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "supplement_total_g_d": -0.001236
+   }
+  },
+  {
+   "param": "internal_kg_per_m2",
+   "influence": 0.0011802066194189459,
+   "drives": "esm_kg",
+   "effects": {
+    "esm_kg": 0.00118
+   }
+  },
+  {
+   "param": "urine_ca_mg",
+   "influence": 0.0010664184031140692,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "supplement_total_g_d": -0.001066
+   }
+  },
+  {
+   "param": "feed_buffer_L",
+   "influence": 0.0008822816676064759,
+   "drives": "esm_kg",
+   "effects": {
+    "esm_kg": 0.000882
+   }
+  },
+  {
+   "param": "char_dose_g_L",
+   "influence": 0.000832230923137,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "ch4_m3_d": -0.000295,
+    "water_out_L_d": 0.000203,
+    "supplement_total_g_d": -0.000832
+   }
+  },
+  {
+   "param": "urine_k_cmd",
+   "influence": 0.0008205508491534416,
+   "drives": "water_out_L_d",
+   "effects": {
+    "water_out_L_d": 0.000821
+   }
+  },
+  {
+   "param": "pha_water_frac",
+   "influence": 0.0008194177683380987,
+   "drives": "water_out_L_d",
+   "effects": {
+    "water_out_L_d": 0.000819
+   }
+  },
+  {
+   "param": "acid_stage_meth_frac",
+   "influence": 0.0006530801642373785,
+   "drives": "ch4_m3_d",
+   "effects": {
+    "ch4_m3_d": 0.000653
+   }
+  },
+  {
+   "param": "algae_mn_frac",
+   "influence": 0.0005102681868347656,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "supplement_total_g_d": 0.00051
+   }
+  },
+  {
+   "param": "char_max_hyd_boost",
+   "influence": 0.0004314190316790354,
+   "drives": "water_out_L_d",
+   "effects": {
+    "water_out_L_d": 0.000431
+   }
+  },
+  {
+   "param": "kh_cellulose_d",
+   "influence": 0.00039697553995479945,
+   "drives": "water_out_L_d",
+   "effects": {
+    "esm_kg": -0.00014,
+    "ch4_m3_d": -0.000119,
+    "water_out_L_d": -0.000397
+   }
+  },
+  {
+   "param": "algae_zn_frac",
+   "influence": 0.0003018537626107136,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "supplement_total_g_d": 0.000302
+   }
+  },
+  {
+   "param": "feces_na_cmd",
+   "influence": 0.00025286035612853117,
+   "drives": "water_out_L_d",
+   "effects": {
+    "water_out_L_d": 0.000253
+   }
+  },
+  {
+   "param": "feces_fe_mg",
+   "influence": 0.0002468816691417073,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "supplement_total_g_d": -0.000247
+   }
+  },
+  {
+   "param": "tp_char_yield",
+   "influence": 0.00020344642553415872,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "water_out_L_d": 0.000111,
+    "supplement_total_g_d": 0.000203
+   }
+  },
+  {
+   "param": "feces_cl_mg",
+   "influence": 0.00020138618962869668,
+   "drives": "water_out_L_d",
+   "effects": {
+    "water_out_L_d": 0.000201
+   }
+  },
+  {
+   "param": "tp_water_frac",
+   "influence": 0.00020035093509176855,
+   "drives": "water_out_L_d",
+   "effects": {
+    "water_out_L_d": 0.0002
+   }
+  },
+  {
+   "param": "feces_zn_mg",
+   "influence": 0.0001636402094528446,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "supplement_total_g_d": -0.000164
+   }
+  },
+  {
+   "param": "pha_c_frac",
+   "influence": 0.00016298778727839546,
+   "drives": "water_out_L_d",
+   "effects": {
+    "water_out_L_d": 0.000163
+   }
+  },
+  {
+   "param": "algae_cl_frac",
+   "influence": 0.00014891015607826631,
+   "drives": "water_out_L_d",
+   "effects": {
+    "water_out_L_d": 0.000149
+   }
+  },
+  {
+   "param": "feces_s_cmd",
+   "influence": 0.0001464927185779151,
+   "drives": "water_out_L_d",
+   "effects": {
+    "water_out_L_d": 0.000146
+   }
+  },
+  {
+   "param": "k_meth_d",
+   "influence": 0.00014340728500459633,
+   "drives": "o2_coverage",
+   "effects": {
+    "o2_coverage": 0.000143
+   }
+  },
+  {
+   "param": "tp_c_frac",
+   "influence": 0.00011828478006282853,
+   "drives": "water_out_L_d",
+   "effects": {
+    "water_out_L_d": 0.000118
+   }
+  },
+  {
+   "param": "medium_s_mg_L",
+   "influence": 0.00011085190292730381,
+   "drives": "supplement_total_g_d",
+   "effects": {
+    "supplement_total_g_d": -0.000111
+   }
+  },
+  {
+   "param": "ad_ph",
+   "influence": 8.308322715569114e-05,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "dosing_recover",
+   "influence": 7.551120587729524e-05,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "pbr_p_set",
+   "influence": 5.592468885964943e-05,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "pbr_k_set",
+   "influence": 5.4172645132996424e-05,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "char_max_meth_boost",
+   "influence": 5.2183840243593465e-05,
+   "drives": "o2_coverage",
+   "effects": {}
+  },
+  {
+   "param": "algae_cu_frac",
+   "influence": 5.1026934047504546e-05,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "ki_tan",
+   "influence": 4.811074315385351e-05,
+   "drives": "ch4_m3_d",
+   "effects": {}
+  },
+  {
+   "param": "char_n_sorb",
+   "influence": 4.632365881510863e-05,
+   "drives": "ch4_m3_d",
+   "effects": {}
+  },
+  {
+   "param": "feces_s_organic",
+   "influence": 4.3175827625059827e-05,
+   "drives": "ch4_m3_d",
+   "effects": {}
+  },
+  {
+   "param": "feces_mn_mg",
+   "influence": 3.683387247958861e-05,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "pbr_fe_set",
+   "influence": 3.432768709521269e-05,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "pha_lag_d",
+   "influence": 3.220836028864119e-05,
+   "drives": "water_out_L_d",
+   "effects": {}
+  },
+  {
+   "param": "urine_fe_mg",
+   "influence": 2.973911531111692e-05,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "k_urea_d",
+   "influence": 2.7152940904986055e-05,
+   "drives": "water_out_L_d",
+   "effects": {}
+  },
+  {
+   "param": "n2o_frac",
+   "influence": 2.3059532710585402e-05,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "feces_c_frac",
+   "influence": 2.279999493530456e-05,
+   "drives": "water_out_L_d",
+   "effects": {}
+  },
+  {
+   "param": "cod_per_s",
+   "influence": 1.9898912984946648e-05,
+   "drives": "ch4_m3_d",
+   "effects": {}
+  },
+  {
+   "param": "algae_co_frac",
+   "influence": 1.6326471307159244e-05,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "algae_ni_frac",
+   "influence": 1.6175669271998597e-05,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "feces_cu_mg",
+   "influence": 1.4231263579905899e-05,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "co2_store_init_kg",
+   "influence": 1.2479378906176932e-05,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "char_max_ki_boost",
+   "influence": 1.227488990297685e-05,
+   "drives": "ch4_m3_d",
+   "effects": {}
+  },
+  {
+   "param": "urine_zn_mg",
+   "influence": 1.0972207467002754e-05,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "algae_se_frac",
+   "influence": 1.020538886066068e-05,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "algae_mo_frac",
+   "influence": 5.7167321592861685e-06,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "ki_h2s_mg_L",
+   "influence": 4.237483917054182e-06,
+   "drives": "ch4_m3_d",
+   "effects": {}
+  },
+  {
+   "param": "h2s_strip_frac",
+   "influence": 4.031586882553601e-06,
+   "drives": "ch4_m3_d",
+   "effects": {}
+  },
+  {
+   "param": "pha_char_yield",
+   "influence": 3.855920087916919e-06,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "medium_co_ug_L",
+   "influence": 3.597810109404762e-06,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "medium_ni_ug_L",
+   "influence": 3.5625103282480104e-06,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "feces_ni_mg",
+   "influence": 2.9693957551483983e-06,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "algae_b_frac",
+   "influence": 2.863747341469862e-06,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "feces_p_organic",
+   "influence": 2.48575020325133e-06,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "medium_mo_ug_L",
+   "influence": 2.466012803965335e-06,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "ks_sulfide_gL",
+   "influence": 2.0432120539282594e-06,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "urine_mo_mg",
+   "influence": 1.7906659228589093e-06,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "urine_b_mg",
+   "influence": 1.513956965364781e-06,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "urine_ni_mg",
+   "influence": 1.1899218907940847e-06,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "urine_se_mg",
+   "influence": 7.886068152567129e-07,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "te_fe_mg_L",
+   "influence": 7.410122531486425e-07,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "urine_cu_mg",
+   "influence": 6.759486980348953e-07,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "urine_mn_mg",
+   "influence": 4.5063246510440597e-07,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "feces_mo_mg",
+   "influence": 4.408496848242798e-07,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "pbr_mo_ug_set",
+   "influence": 2.9733729227121806e-07,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "feces_se_mg",
+   "influence": 2.511398889717058e-07,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "pbr_co_ug_set",
+   "influence": 2.0960098929933754e-07,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "pbr_ni_ug_set",
+   "influence": 2.0826635636749455e-07,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "feces_co_mg",
+   "influence": 2.049953272920108e-07,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "feces_b_mg",
+   "influence": 1.906183544331964e-07,
+   "drives": "water_out_L_d",
+   "effects": {}
+  },
+  {
+   "param": "urine_co_mg",
+   "influence": 1.6548226686417844e-07,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "n_na_meth",
+   "influence": 1.1130679443869321e-07,
+   "drives": "ch4_m3_d",
+   "effects": {}
+  },
+  {
+   "param": "te_ni_mg_L",
+   "influence": 7.410122526512039e-08,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "srb_k_d",
+   "influence": 7.190219343878155e-08,
+   "drives": "water_out_L_d",
+   "effects": {}
+  },
+  {
+   "param": "ki_na_meth_gL",
+   "influence": 4.157426325818509e-08,
+   "drives": "ch4_m3_d",
+   "effects": {}
+  },
+  {
+   "param": "te_co_mg_L",
+   "influence": 2.9640490155792007e-08,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "algae_tun_frac",
+   "influence": 1.0205387950200919e-08,
+   "drives": "supplement_total_g_d",
+   "effects": {}
+  },
+  {
+   "param": "te_se_mo_w_mg_L",
+   "influence": 7.410122538948002e-09,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "urinations_per_day",
+   "influence": null,
+   "error": "TypeError: slice indices must be integers or None or have an __index__ method"
+  },
+  {
+   "param": "body_mass_kg",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "protein_cap_g_per_kg",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "design_pfd",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "light_path_m",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "i_max",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "lit_area_factor",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "internal_light_frac",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "tube_h_m",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "rod_gap_m",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "photoperiod_h",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "crop_co2_ppm",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "crop_ppe",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "crop_delivery",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "crop_ppf_scale",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "crop_stagger_d",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "crop_rh",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "crop_dark_resp_frac",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "crop_condensate_recovery",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "crop_n_set_g_L",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "crop_cool_cop",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "sofc_h2s_limit_ppm",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "km_ni_mg_L",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "km_co_mg_L",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "km_fe_mg_L",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "dosing_kWh_per_kg",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "pbr_min_x_gL",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "km_mo_alg_ug_L",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "km_fe_alg_mg_L",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "ki_na_metal_gL",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "na_alg_thresh_mM",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "ki_na_alg_mM",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "na_alg_aa_mM",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "km_se_mg_L",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "km_tun_mg_L",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "tds_max",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "brine_recovery",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "strip_kWh_per_kgN",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "pyro_kWh_per_kg_dry",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "extra_waste_water_frac",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "extra_waste_char_yield",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "aeration_kgO2_per_kWh",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "rec_target_frac",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "co2_store_max_kg",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "char_c_frac",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "o2_store_max_kg",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "o2_store_init_kg",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "water_store_init_L",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "ad_temp_c",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "cabin_temp_c",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "ad_heat_recovery",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "ad_loss_W_per_L",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "past_temp_c",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "past_heat_recovery",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "membrane_kWh_per_m3",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "dryer_kWh_per_kg_water",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "mixing_W_per_L",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "ch4_compress_kWh_per_m3",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "photon_J_per_umol",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "biomass_kJ_per_g",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "panel_pitch_m",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "wipe_c_frac",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "shred_kWh_per_kg_cell",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "shred_kWh_per_kg_pha",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "ad_cn_target",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  },
+  {
+   "param": "ad_cn_max",
+   "influence": 0.0,
+   "drives": "esm_kg",
+   "effects": {}
+  }
+ ]
+}
