@@ -1,0 +1,38 @@
+name: tests
+
+# The suite never ran against this copy of the model before. It was developed against a
+# local working copy that carries an oxygen store, and the harness referenced that store
+# directly, so it could not even import here. Running it on every push is the point.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      # Streamlit is deliberately left out: nothing under tests/ imports app.py, and
+      # skipping it takes about a minute off every run.
+      - name: Install
+        run: pip install --quiet simpy numpy pandas matplotlib pytest
+
+      - name: Unit, conservation, invariant and regression tests
+        run: python -m pytest -q
+
+      # Relationships between runs, which need no reference values: run length, crew and
+      # vessel scaling, an empty ship, every boolean flag both ways, and the seed-to-seed
+      # noise floor. Reported violations need triage rather than a verdict, so this step
+      # reports and does not gate: see testing_plan.md for why.
+      - name: Metamorphic sweep
+        continue-on-error: true
+        run: python tests/metamorphic.py
