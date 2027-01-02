@@ -773,7 +773,7 @@ class System:
             cap_prot = ((p.protein_cap_g_per_kg * p.body_mass_kg - base_prot)
                         / max(1e-6, sp["protein"] - p.diet_protein_frac * sp["kcal_per_g"] / 4))
             want_g = max(0.0, min(cap_na, cap_prot))
-            have_g = self.food * 1000 / p.crew
+            have_g = per_crew(self.food * 1000, p.crew)
             a = min(want_g, have_g)
             self.food -= a * p.crew / 1000
             self.cum["food_eaten"] += a * p.crew / 1000
@@ -802,7 +802,8 @@ class System:
             packaged_kcal = max(0.0, (p.diet_kcal - a * sp["kcal_per_g"]) * p.crew - crop_kcal)
             self.cum["crop_kcal_eaten"] += crop_kcal
             self.cum["packaged_kcal"] += packaged_kcal
-            protein = a * sp["protein"] + (crop_prot + packaged_kcal * p.diet_protein_frac / 4) / p.crew
+            protein = a * sp["protein"] + per_crew(
+                crop_prot + packaged_kcal * p.diet_protein_frac / 4, p.crew)
             self.n_exc_g = protein / 6.25
             # surplus beyond the buffer -> AD as rehydrated paste
             buffer_kg = p.food_buffer_days * p.crew * want_g / 1000
@@ -1529,7 +1530,7 @@ def summarize(p: Params, s: System, df: pd.DataFrame) -> dict:
     deficit = last["cum_o2_deficit_kg"] - first["cum_o2_deficit_kg"]
     kw = {c: w[c].mean() for c in df.columns if c.startswith("kW")}
     res = dict(
-        o2_coverage=o2_prod / o2_dem,
+        o2_coverage=o2_prod / o2_dem if o2_dem > 1e-12 else 0.0,
         o2_deficit_kg=deficit,
         o2_algae_kg_d=o2_prod / days,
         o2_demand_kg_d=o2_dem / days,
@@ -1542,7 +1543,8 @@ def summarize(p: Params, s: System, df: pd.DataFrame) -> dict:
         ch4_mission_m3=(float(df.loc[df["day"] <= p.mission_days, "cum_ch4_m3"].iloc[-1])
                         if p.days >= p.mission_days else float("nan")),
         biomass_kg_d=(last["cum_biomass_kg"] - first["cum_biomass_kg"]) / days,
-        algae_eaten_g_cmd=(last["cum_food_eaten_kg"] - first["cum_food_eaten_kg"]) / days / p.crew * 1000,
+        algae_eaten_g_cmd=per_crew(
+            (last["cum_food_eaten_kg"] - first["cum_food_eaten_kg"]) / days * 1000, p.crew),
         overflow_L=df["cum_overflow_L"].iloc[-1],
         overflow_steady_L=last["cum_overflow_L"] - first["cum_overflow_L"],
         **{f"{k}_L_d": v / p.days for k, v in s.cum.items() if k.startswith("flow_")},
@@ -1597,7 +1599,7 @@ def summarize(p: Params, s: System, df: pd.DataFrame) -> dict:
         crop_o2_share=(s.cum["crop_o2"] / days / (o2_dem / days) if o2_dem > 0 else 0.0),
         crop_food_g_d=s.cum["crop_edible"] / p.days * 1000,
         crop_eaten_g_d=s.cum["crop_eaten"] / p.days * 1000,
-        crop_kcal_per_person_d=s.cum["crop_kcal_eaten"] / p.days / p.crew,
+        crop_kcal_per_person_d=per_crew(s.cum["crop_kcal_eaten"] / p.days, p.crew),
         crop_residue_g_d=s.cum["crop_inedible"] / p.days * 1000,
         crop_transpiration_L_d=s.cum["crop_transp"] / p.days,
         crop_kw=(s.gh_led_kw + s.gh_layout["totals"]["aux_kw"]) if ship_crops(s) else 0.0,
@@ -1844,6 +1846,16 @@ def esm(p: Params, s: System, res: dict) -> dict:
                 pbr_area_m2=area, pbr_wall_area_m2=wall, pressurized_m3=vol_m3,
                 pbr_bay_m3=g["bay_m3"], n_tubes=g["n_tubes"], area_per_L_cm2=area / max(p.pbr_vol_L, 1e-9) * 1e4,
                 **light_depth(p))
+
+
+def per_crew(total, crew):
+    """Divide a total by the crew, treating an empty ship as zero rather than undefined.
+
+    Four separate per-person figures each divided by p.crew directly, so a crew of zero
+    raised ZeroDivisionError before any of them could report anything. Routing them all
+    through one helper means the next per-person quantity cannot reintroduce it.
+    """
+    return total / crew if crew else 0.0
 
 
 def _h2s_ppm_mean(s) -> float:
